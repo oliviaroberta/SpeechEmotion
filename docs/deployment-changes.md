@@ -90,6 +90,54 @@ This is an estimate from the file list, not a Vercel build. Vercel's build repor
 - Confidence is the model's softmax probability. It is not a guarantee of correctness.
 - Vercel's limits and the free plan's terms can change. Check them before relying on a specific number.
 
+## Features Added Later: Formats, Sign-In, Theme and History
+
+These changes sit on top of the slim inference work. The model, the features and the predictions are unchanged. They are about how people use the app.
+
+### Other audio formats
+
+People often have MP3 or M4A files, not WAV. The browser now converts them before upload:
+
+1. The browser decodes the file with the Web Audio API, which is built into the browser.
+2. It averages the channels to mono.
+3. It writes a 16-bit WAV at the file's **original sample rate**, which is the only format the backend accepts.
+4. The backend resamples to 16 kHz with the same soxr method used for the training recordings.
+
+The browser resamples to 16 kHz itself only when the source-rate WAV would be over 4 MiB. Then it is the 16 kHz audio that is sent. This keeps the normal path identical to training, and reserves the lower rate for files that would otherwise not fit. A WAV file of 4 MiB or less is sent unchanged, and a larger WAV goes through the same conversion. Recordings that are still too large at 16 kHz are rejected with the 131-second limit. We chose to reject rather than trim, so the user always knows what was analysed.
+
+**Why this order:** an earlier version always resampled in the browser and then rounded to 16 bits. That rounding was the largest source of change. The FLAC copies moved by up to 0.047 in probability. Writing at the source rate removes that step, and the FLAC copies now match the golden probabilities to 3 × 10⁻⁶.
+
+**Checked result:** we converted the 20 golden clips (actors 01–20) to MP3, Opus and FLAC, and ran each copy through the same steps. The predicted class was the same as the original WAV for all 60 copies. The largest probability differences were 0.034 for MP3 and 0.072 for Opus. Those come from the lossy codecs, not from the conversion. The mean differences were 0.012 for MP3 and 0.031 for Opus.
+
+**Not checked:** the conversion script uses libsndfile, not ffmpeg, and not the browser's own decoder. The browser path has been unit-tested with mocked decoding, but not run in a real browser with real files. Browsers can also decode differently, and Safari may refuse some OGG or Opus files.
+
+### Demo sign-in
+
+The app has one demo account, set with `DEMO_USERNAME` and `DEMO_PASSWORD`. Signing in returns a token signed with HMAC-SHA256 using `AUTH_SECRET`. The token holds the username and an expiry time of 8 hours. The backend checks the token on every prediction request, and returns 401 when it is missing, changed or expired. Both username and password are compared in constant time, and the backend uses only Python's standard library.
+
+In production the backend will not start without the three settings, so the app cannot quietly run with a known password. In local development it falls back to `demo` / `demo123`, with a warning in the log.
+
+**Limits, to say plainly during the defence:**
+
+- This is demonstration access, not production authentication. There is one shared account, the password is not hashed (it is compared directly), and there is no rate limiting, lockout, password reset or user management.
+- Tokens cannot be revoked. A token stays valid until it expires, even after logout. Logout clears the token in the browser and writes a log line on the server.
+- The browser keeps the token in `sessionStorage`, so it is lost when the tab closes. Any script running on the page could read it, which is normal for this kind of token in a single-page app, but it is a reason not to treat this as secure storage.
+- Anyone who knows `AUTH_SECRET` can forge tokens. Keep it out of the code and rotate it if it leaks.
+
+### Neutral theme
+
+The colours are CSS variables at the top of `frontend/src/index.css`. Changing the brand means changing those values in one place. The palette was checked against WCAG AA, with text at least 4.5:1 and interface edges and graphics at least 3:1. The lowest text pair is muted grey on white at 7.7:1. The favicon is now a neutral charcoal icon.
+
+### History and the audit log
+
+Every sign-in, sign-out and emotion check is saved in the browser's `localStorage`. The History page shows them newest first, with filters, CSV export and a confirmed clear. Each emotion check keeps all eight scores. The backend writes one JSON line per sign-in, sign-out and prediction to standard output, which Vercel collects in its logs. Audio is never logged.
+
+**Limits:**
+
+- History lives only in this browser. Another browser, another device or clearing site data will not show it. It is not a central audit trail.
+- Anyone using the same browser can read or edit it, because it is ordinary browser storage. The server log is the more trustworthy record, but Vercel log retention depends on the plan.
+- The 500-entry cap is a guard against filling storage. Older entries are dropped first.
+
 ## Glossary for the Defense
 
 - **Inference:** using a trained model to make predictions. Training is separate.

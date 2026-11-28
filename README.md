@@ -62,6 +62,19 @@ Open PowerShell in the project root.
 $env:ALLOWED_ORIGINS = "http://localhost:5173"
 ```
 
+**Signing in.** The app asks for a username and password before analysis. For local runs with no settings, the documented development defaults are **username `demo`, password `demo123`**, and the API logs a warning that it is using them. The sign-in lasts 8 hours and is kept in `sessionStorage`, so it ends when the tab is closed.
+
+**Authentication environment variables.**
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `DEMO_USERNAME`, `DEMO_PASSWORD` | Backend | The single demo account. Required in production. |
+| `AUTH_SECRET` | Backend | Key for signing tokens (HMAC-SHA256). Required in production; at least 32 characters. |
+| `ALLOWED_ORIGINS` | Backend | Frontend origins allowed by CORS, for example `http://localhost:5173`. |
+| `VITE_API_BASE_URL` | Frontend | Backend URL, read at build time. Default `http://127.0.0.1:8000`. |
+
+In production (`SER_ENVIRONMENT=production`) the backend refuses to start if `DEMO_USERNAME`, `DEMO_PASSWORD` or `AUTH_SECRET` is missing, or if `AUTH_SECRET` is shorter than 32 characters. The error message names the missing variables.
+
 Microphone recording needs a secure context. `localhost` counts as secure, so use `http://localhost:5173`, not a LAN IP address.
 
 Frontend checks:
@@ -97,9 +110,14 @@ The backend and frontend are two separate Vercel projects, both created from thi
   SER_ENVIRONMENT=production
   ALLOWED_ORIGINS=https://<your-frontend>.vercel.app
   SER_MAX_AUDIO_BYTES=4194304
+  DEMO_USERNAME=<choose a username>
+  DEMO_PASSWORD=<choose a strong password>
+  AUTH_SECRET=<at least 32 random characters>
   ```
 
   `ALLOWED_ORIGINS` is a comma-separated list of exact frontend origins, with no trailing slash and no wildcard. Add `http://localhost:5173` as well if you want to test the local frontend against the deployed backend.
+
+  Generate `AUTH_SECRET` with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. The backend refuses to start without `DEMO_USERNAME`, `DEMO_PASSWORD` and `AUTH_SECRET` in production. Set them before the first deployment, and redeploy after changing them, because they are read when the function starts.
 
 - **Do not** set `VERCEL_SUPPORT_LARGE_FUNCTIONS`. The slim runtime is far below the standard Python limit.
 - After deploying, check `https://<your-backend>.vercel.app/api/v1/health`.
@@ -126,12 +144,35 @@ Settings in the repository's `vercel.json` limit the function bundle to the infe
 
 ## Backend API
 
-- `GET /api/v1/health` returns service status.
-- `POST /api/v1/predict` accepts one WAV file in the multipart field `file`.
+- `GET /api/v1/health` returns service status (public).
+- `POST /api/v1/login` takes a JSON body with `username` and `password` and returns a bearer token that lasts 8 hours. Wrong credentials return 401.
+- `POST /api/v1/predict` accepts one WAV file in the multipart field `file`. It needs the header `Authorization: Bearer <token>`. A missing, invalid, tampered or expired token returns 401.
+- `POST /api/v1/logout` records the sign-out in the server log. Tokens are stateless, so the browser also discards its copy.
 
 A successful response contains `emotion`, `class_index`, `confidence`, eight `probabilities`, and `model.identifier` and `model.version`. The endpoint accepts RIFF/WAVE files up to 4 MiB by default; set `SER_MAX_AUDIO_BYTES` to change the limit. Only PCM_16 WAV files with one or two channels are supported. Other sample rates are resampled to 16 kHz.
 
 Confidence is the selected model's softmax probability. It is not a guarantee that the predicted emotion is correct.
+
+## Supported Audio Formats
+
+Uploads accept **WAV, MP3, M4A, AAC, OGG, Opus, WebM and FLAC**. The browser does the conversion, and the backend still only accepts WAV:
+
+- A WAV file of 4 MiB or less is sent unchanged. A WAV larger than 4 MiB goes through the same browser conversion as the other formats.
+- Any other file, or a larger WAV, is decoded with the Web Audio API, mixed to mono and written as 16-bit WAV **at its original sample rate**. The backend then resamples to 16 kHz, as it does for the training recordings.
+- Only if that WAV would exceed 4 MiB is the audio resampled to 16 kHz first. A 48 kHz recording, for example, fits in about 43 seconds at its original rate, and in 131 seconds at 16 kHz. The app says which rate it used.
+- Files over 25 MiB are rejected before decoding.
+- If the file is still too large at 16 kHz, it is rejected with a message stating the **131-second** limit. Trim the file and try again.
+- Browsers differ in what they can decode. Safari, for example, may not decode some OGG or Opus files. The app then says so and suggests converting to WAV or MP3.
+
+Compressed uploads can still differ slightly from the same recording uploaded as WAV, because MP3 and Opus are lossy. In our checks the predicted class stayed the same for all 20 test clips in every format. See [docs/deployment-changes.md](docs/deployment-changes.md).
+
+## History and Audit Log
+
+After you sign in, the **History** page lists sign-ins, sign-outs and emotion checks, newest first. Each emotion check shows the source, the recording length, the top emotion, the confidence and all eight scores.
+
+- History is stored **in this browser only** (`localStorage`). Other browsers, other devices and clearing site data do not share it. It keeps the newest 500 entries.
+- You can filter by emotion and user, export the visible entries as CSV, or clear the history after confirming.
+- The backend also writes one JSON line per sign-in, sign-out and prediction to standard output (username, time, emotion and confidence). Vercel shows these in its function logs. Audio is never logged.
 
 ## Inference Artifacts
 

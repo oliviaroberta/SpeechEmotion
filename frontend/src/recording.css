@@ -1,13 +1,12 @@
 .record-panel { padding: 28px; }
-.recording-stage { align-items: center; background: #fff6f9; border: 1px solid #efd6e1; border-radius: 7px; color: #735466; display: flex; gap: 9px; margin: 23px 0 14px; min-height: 80px; padding: 16px; }
+.recording-stage { align-items: center; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 7px; color: var(--color-text-muted); display: flex; gap: 9px; margin: 23px 0 14px; min-height: 80px; padding: 16px; }
 .recording-stage p { line-height: 1.5; margin: 0; }
-.recording-dot { background: #c53667; border-radius: 50%; box-shadow: 0 0 0 4px #fde7ef; height: 9px; width: 9px; }
+.recording-stage strong { color: var(--color-text); }
+.recording-dot { background: var(--color-error-border); border-radius: 50%; box-shadow: 0 0 0 4px var(--color-error-bg); height: 9px; width: 9px; }
 .record-controls { display: flex; flex-wrap: wrap; gap: 10px; }
 .record-controls button { align-items: center; display: inline-flex; gap: 7px; justify-content: center; }
-.stop-button, .secondary-button { background: #fff; border: 1px solid #e4bdce; border-radius: 6px; color: #7c3154; font-weight: 800; padding: 10px 14px; }
-.secondary-button:hover { background: #fff2f7; border-color: #d99bb5; }
-.stop-button { border-color: #e5adb9; color: #a42c4e; }
-.stop-button:hover { background: #fff1f4; }
+.stop-button { border-color: var(--color-error-border); color: var(--color-error-text); }
+.stop-button:hover { background: var(--color-error-bg); }
 .record-panel .form-error { margin: 0 0 14px; }
 
 @media (max-width: 800px) {
