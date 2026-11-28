@@ -88,5 +88,10 @@ ml/reports/**/*.html
 !ml/artifacts/
 !ml/artifacts/inference/
 !ml/artifacts/inference/cnn_reduced_regularization.keras
+!ml/artifacts/inference/cnn_reduced_regularization.onnx
+!ml/artifacts/inference/logmel_filterbank.npz
+# Golden reference: outputs of the original TensorFlow/librosa path, used by parity tests.
+!ml/tests/golden/
+!ml/tests/golden/golden_reference.npz
 !ml/artifacts/inference/normalization.npz
 !ml/artifacts/inference/manifest.json

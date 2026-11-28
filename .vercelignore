@@ -1,5 +1,8 @@
 .venv/
 .cache/
+frontend/
+docs/
+ml/artifacts/inference/cnn_reduced_regularization.keras
 backend/tests/
 ml/data/raw/
 ml/data/processed/
