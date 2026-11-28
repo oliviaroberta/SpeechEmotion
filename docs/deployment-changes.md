@@ -74,7 +74,7 @@ Measured with `pip install --target` into an empty folder, using Linux x86_64 wh
 
 | Runtime | Uncompressed size |
 |---|---|
-| Before: TensorFlow + librosa + API | not measured |
+| Before: TensorFlow + librosa + API | **2,466.7 MB** (35,917 files), above Vercel's 500 MB standard limit |
 | After: ONNX Runtime + numpy + soxr + API | **168.2 MB** (3,000 files) |
 
 Vercel's limit for a standard Python function is 500 MB uncompressed. The slim runtime is well under it, so the large-function option is not needed. Measured on Windows Python 3.11 for the local demo, the same runtime is 130.6 MB.
