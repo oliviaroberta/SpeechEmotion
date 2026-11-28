@@ -1,0 +1,277 @@
+{
+  "description": "Golden reference produced by the TensorFlow/librosa inference path.",
+  "model_identifier": "cnn_reduced_regularization_no_dropout",
+  "model_version": "1.0.0",
+  "model_sha256": "8d5040d2aece8bd246964cebc23b34c544e9d5101ba2340c4ad46d58b9c034a5",
+  "seed": 42,
+  "splits_used": [
+    "train",
+    "validation"
+  ],
+  "clip_count": 20,
+  "arrays": {
+    "waveform": [
+      20,
+      56000
+    ],
+    "log_mel_db": [
+      20,
+      64,
+      219
+    ],
+    "normalized_feature": [
+      20,
+      64,
+      219
+    ],
+    "probabilities": [
+      20,
+      8
+    ],
+    "class_index": [
+      20
+    ]
+  },
+  "clips": [
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_04/03-01-05-02-01-01-04.wav",
+      "actor_id": "04",
+      "split": "train",
+      "emotion": "angry",
+      "channels": 1,
+      "duration_seconds": 3.770437,
+      "predicted_emotion": "angry",
+      "confidence": 0.9276089668273926,
+      "final_action": "padded",
+      "sha256": "126f749914b9e498039b8daf1c3a1ef28fa0bef8934af12535101da5ec5a6d39"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_01/03-01-05-02-02-01-01.wav",
+      "actor_id": "01",
+      "split": "train",
+      "emotion": "angry",
+      "channels": 1,
+      "duration_seconds": 4.137458,
+      "predicted_emotion": "angry",
+      "confidence": 0.8834778666496277,
+      "final_action": "padded",
+      "sha256": "c1db52e1172cf1040eba230f01a679c48e4e06e09b7dd76323aad9f5c3b8519b"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_09/03-01-02-02-02-01-09.wav",
+      "actor_id": "09",
+      "split": "train",
+      "emotion": "calm",
+      "channels": 1,
+      "duration_seconds": 3.803792,
+      "predicted_emotion": "calm",
+      "confidence": 0.8061315417289734,
+      "final_action": "padded",
+      "sha256": "711b70d5f62c97a2766b3ee3f88cf5aa6c450e97cf600a35158f2c3caef990e9"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_08/03-01-02-02-02-01-08.wav",
+      "actor_id": "08",
+      "split": "train",
+      "emotion": "calm",
+      "channels": 1,
+      "duration_seconds": 3.670333,
+      "predicted_emotion": "calm",
+      "confidence": 0.7488305568695068,
+      "final_action": "truncated",
+      "sha256": "1cde7e94a589aa4ac4cdcbff34b5f4816c3f0b0b96992183ae0f5524f7698437"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_08/03-01-07-01-01-02-08.wav",
+      "actor_id": "08",
+      "split": "train",
+      "emotion": "disgust",
+      "channels": 1,
+      "duration_seconds": 3.670333,
+      "predicted_emotion": "disgust",
+      "confidence": 0.5655074715614319,
+      "final_action": "truncated",
+      "sha256": "f79b53496895716f89be3eb14f9a0dd90e22baf7a3223326d043c24880c34816"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_05/03-01-07-01-02-02-05.wav",
+      "actor_id": "05",
+      "split": "train",
+      "emotion": "disgust",
+      "channels": 1,
+      "duration_seconds": 3.737062,
+      "predicted_emotion": "disgust",
+      "confidence": 0.43710440397262573,
+      "final_action": "padded",
+      "sha256": "0e632a56d1633a1848a526f366aee2ad3dee6211d06472b200e17a206411134f"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_04/03-01-06-01-02-01-04.wav",
+      "actor_id": "04",
+      "split": "train",
+      "emotion": "fearful",
+      "channels": 1,
+      "duration_seconds": 3.470125,
+      "predicted_emotion": "fearful",
+      "confidence": 0.8454640507698059,
+      "final_action": "padded",
+      "sha256": "53a3e0211d7dc778a99bc4807e81b0096d1aa310c0f8590335afdac60d692dd8"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_18/03-01-06-01-02-02-18.wav",
+      "actor_id": "18",
+      "split": "validation",
+      "emotion": "fearful",
+      "channels": 1,
+      "duration_seconds": 3.470146,
+      "predicted_emotion": "fearful",
+      "confidence": 0.669344425201416,
+      "final_action": "padded",
+      "sha256": "bf093745606b9eacaabede2c55c1ca9faced34ff3bad66327d2434655b1c2270"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_03/03-01-03-02-02-01-03.wav",
+      "actor_id": "03",
+      "split": "train",
+      "emotion": "happy",
+      "channels": 1,
+      "duration_seconds": 4.137458,
+      "predicted_emotion": "angry",
+      "confidence": 0.8340890407562256,
+      "final_action": "padded",
+      "sha256": "ebfaf47aa2fd98a81ee42d1a5313acbc8d88a5dd11437f4cf3a421ab9849ea4f"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_19/03-01-03-02-02-02-19.wav",
+      "actor_id": "19",
+      "split": "validation",
+      "emotion": "happy",
+      "channels": 1,
+      "duration_seconds": 4.004,
+      "predicted_emotion": "disgust",
+      "confidence": 0.33300337195396423,
+      "final_action": "padded",
+      "sha256": "fd919117099ecddb1b9ad75b65787f6a7d9c3ff1b0c1ac765cef4ff42578e0a2"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_14/03-01-01-01-02-01-14.wav",
+      "actor_id": "14",
+      "split": "train",
+      "emotion": "neutral",
+      "channels": 1,
+      "duration_seconds": 3.470146,
+      "predicted_emotion": "neutral",
+      "confidence": 0.582683265209198,
+      "final_action": "padded",
+      "sha256": "704ce80e043732dc899d94edbdc14acca8c3ad20eac877bb65e636959c09bcd5"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_02/03-01-01-01-01-01-02.wav",
+      "actor_id": "02",
+      "split": "train",
+      "emotion": "neutral",
+      "channels": 1,
+      "duration_seconds": 3.636958,
+      "predicted_emotion": "neutral",
+      "confidence": 0.38598254323005676,
+      "final_action": "padded",
+      "sha256": "e343477557ff71c099c7a71ef70ff65158fcab232a56ee23bd231319a0f2c845"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_01/03-01-04-02-02-02-01.wav",
+      "actor_id": "01",
+      "split": "train",
+      "emotion": "sad",
+      "channels": 1,
+      "duration_seconds": 3.737062,
+      "predicted_emotion": "happy",
+      "confidence": 0.3331388831138611,
+      "final_action": "padded",
+      "sha256": "feb72c843718f1e3b8ae7918419416e03385eeb55226f6262cd3fc48bb216626"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_03/03-01-04-02-02-02-03.wav",
+      "actor_id": "03",
+      "split": "train",
+      "emotion": "sad",
+      "channels": 1,
+      "duration_seconds": 3.703688,
+      "predicted_emotion": "disgust",
+      "confidence": 0.4383150339126587,
+      "final_action": "padded",
+      "sha256": "dda87d9cd5aed95683de7586a32e04091e94df3a1e070fe30f9e5df6038e2764"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_07/03-01-08-02-02-02-07.wav",
+      "actor_id": "07",
+      "split": "train",
+      "emotion": "surprised",
+      "channels": 1,
+      "duration_seconds": 3.470125,
+      "predicted_emotion": "surprised",
+      "confidence": 0.8275987505912781,
+      "final_action": "padded",
+      "sha256": "6cbbed1462f76717946db58b6e306ea97392a40c9b6963d69352f375733be6ec"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_08/03-01-08-01-02-02-08.wav",
+      "actor_id": "08",
+      "split": "train",
+      "emotion": "surprised",
+      "channels": 1,
+      "duration_seconds": 3.536875,
+      "predicted_emotion": "surprised",
+      "confidence": 0.6833169460296631,
+      "final_action": "padded",
+      "sha256": "1db245ad2ba875a022623a17862d69b1890b5b4d7b600d092b55df2d0883327e"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_20/03-01-06-01-01-02-20.wav",
+      "actor_id": "20",
+      "split": "validation",
+      "emotion": "fearful",
+      "channels": 2,
+      "duration_seconds": 4.371021,
+      "predicted_emotion": "sad",
+      "confidence": 0.7254680395126343,
+      "final_action": "padded",
+      "sha256": "51c1abccac478833047d210ae6bd83a8aa8e849ce27b86bea4d0454af5757841"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_19/03-01-07-02-01-02-19.wav",
+      "actor_id": "19",
+      "split": "validation",
+      "emotion": "disgust",
+      "channels": 1,
+      "duration_seconds": 5.271937,
+      "predicted_emotion": "disgust",
+      "confidence": 0.8132721781730652,
+      "final_action": "truncated",
+      "sha256": "fcb35c3fe911988dae306a5391d7c0b41310531a770ff78bb762a06e85aa8b28"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_13/03-01-02-01-02-02-13.wav",
+      "actor_id": "13",
+      "split": "train",
+      "emotion": "calm",
+      "channels": 1,
+      "duration_seconds": 2.936271,
+      "predicted_emotion": "neutral",
+      "confidence": 0.4903508126735687,
+      "final_action": "padded",
+      "sha256": "a8392336250924db7a147cb45386daedce3d811894f363db73d807253997e462"
+    },
+    {
+      "relative_path": "ml/data/raw/ravdess/extracted/Actor_01/03-01-08-02-01-01-01.wav",
+      "actor_id": "01",
+      "split": "train",
+      "emotion": "surprised",
+      "channels": 1,
+      "duration_seconds": 3.43675,
+      "predicted_emotion": "surprised",
+      "confidence": 0.8123165965080261,
+      "final_action": "padded",
+      "sha256": "6786e322debf5aead0ad67df4751e2b3e1c09e4909857b53cbd88897f2251efb"
+    }
+  ]
+}

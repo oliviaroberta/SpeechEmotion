@@ -5,15 +5,53 @@
       "sha256": "8d5040d2aece8bd246964cebc23b34c544e9d5101ba2340c4ad46d58b9c034a5",
       "size_bytes": 1309217
     },
+    "onnx_model": {
+      "filename": "cnn_reduced_regularization.onnx",
+      "sha256": "da95daac9b9c344750ccb0192c3bc2035c2fe78542cd86afcb31b7d1722275c2",
+      "size_bytes": 414471,
+      "format": "onnx",
+      "opset": 17,
+      "dtype": "float32",
+      "quantised": false,
+      "converted_from": "cnn_reduced_regularization.keras",
+      "converter": "tf2onnx 1.17.0"
+    },
     "normalization": {
       "filename": "normalization.npz",
       "sha256": "dcad8fdf235cfb2ea772eac30f081d58f4d8f8ecbc49e5e038bfdf8cd2c88886",
       "size_bytes": 1262
+    },
+    "logmel_filterbank": {
+      "filename": "logmel_filterbank.npz",
+      "sha256": "3c10a5cb6cc424d9cd73931aa0f8828138a5320b05f73cbe391ae4276ff8591a",
+      "size_bytes": 140036,
+      "mel_basis_shape": [
+        64,
+        513
+      ],
+      "window_shape": [
+        1024
+      ],
+      "built_with": "librosa 0.11.0",
+      "parameters": {
+        "sample_rate": 16000,
+        "n_fft": 1024,
+        "win_length": 1024,
+        "hop_length": 256,
+        "n_mels": 64,
+        "fmin": 20,
+        "fmax": 8000,
+        "power": 2.0
+      }
     }
   },
   "model": {
     "identifier": "cnn_reduced_regularization_no_dropout",
-    "input_shape": [64, 219, 1],
+    "input_shape": [
+      64,
+      219,
+      1
+    ],
     "version": "1.0.0"
   }
 }

@@ -8,7 +8,7 @@ export class PredictionApiError extends Error {
   constructor(message: string, status?: number) { super(message); this.name = 'PredictionApiError'; this.status = status }
 }
 
-const apiBaseUrl = () => (import.meta.env.VITE_API_BASE_URL?.trim() || DEFAULT_API_BASE_URL).replace(/\/$/, '')
+export const apiBaseUrl = () => (import.meta.env.VITE_API_BASE_URL?.trim() || DEFAULT_API_BASE_URL).replace(/\/$/, '')
 const isProbability = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
 
 function parsePrediction(payload: unknown): PredictionResult {
@@ -24,6 +24,7 @@ function parsePrediction(payload: unknown): PredictionResult {
 }
 
 function messageForStatus(status: number, detail: unknown): string {
+  if (status === 401) return 'Your session has expired. Please sign in again.'
   if (status === 400) return 'The WAV audio could not be processed. Choose another recording and try again.'
   if (status === 413) return 'This WAV file is larger than the 4 MiB upload size limit.'
   if (status === 415) return 'Only valid WAV audio files are supported.'
@@ -32,10 +33,11 @@ function messageForStatus(status: number, detail: unknown): string {
   return typeof detail === 'string' && detail.length <= 180 ? detail : 'The prediction request could not be completed.'
 }
 
-export async function predictAudio(file: File, request: typeof fetch = fetch, timeoutMs = REQUEST_TIMEOUT_MS): Promise<PredictionResult> {
+export async function predictAudio(file: File, request: typeof fetch = fetch, timeoutMs = REQUEST_TIMEOUT_MS, token?: string): Promise<PredictionResult> {
   const controller = new AbortController(); const timeout = window.setTimeout(() => controller.abort(), timeoutMs); const body = new FormData(); body.append('file', file)
   try {
-    const response = await request(`${apiBaseUrl()}/api/v1/predict`, { method: 'POST', body, signal: controller.signal })
+    const headers = token ? { Authorization: `Bearer ${token}` } : undefined
+    const response = await request(`${apiBaseUrl()}/api/v1/predict`, { method: 'POST', body, signal: controller.signal, headers })
     const payload: unknown = await response.json().catch(() => null)
     if (!response.ok) throw new PredictionApiError(messageForStatus(response.status, (payload as { detail?: unknown } | null)?.detail), response.status)
     return parsePrediction(payload)

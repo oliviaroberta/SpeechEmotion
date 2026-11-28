@@ -9,18 +9,20 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlparse
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ValidationError
 
+from . import audit
+from .auth import InvalidTokenError, check_credentials, create_token, load_auth_config, verify_token
 from .prediction_service import (
     PredictionArtifactsUnavailableError,
     PredictionFunction,
     PredictionInputUnavailableError,
     predict_audio,
 )
-from .schemas import PredictionResponse
+from .schemas import LoginRequest, LoginResponse, PredictionResponse
 
 
 API_TITLE = "Speech Emotion Recognition API"
@@ -89,9 +91,36 @@ def _validate_wav_container(path: Path) -> None:
         raise PredictionInputUnavailableError("The uploaded WAV is malformed or unreadable.") from error
 
 
+def _bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        return None
+    return token.strip()
+
+
+def require_user(request: Request, authorization: Annotated[str | None, Header()] = None) -> str:
+    """Return the authenticated username, or respond 401 for a missing, invalid or expired token."""
+    token = _bearer_token(authorization)
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Sign in to use this feature.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if token is None:
+        raise unauthorized
+    try:
+        return verify_token(token, request.app.state.auth_config.secret)
+    except InvalidTokenError:
+        raise unauthorized from None
+
+
 def create_app() -> FastAPI:
     """Create the API without importing TensorFlow or the selected CNN model."""
     application = FastAPI(title=API_TITLE, version=API_VERSION)
+    # Fails fast with a clear message if production auth settings are missing.
+    application.state.auth_config = load_auth_config()
     application.add_middleware(
         CORSMiddleware,
         allow_origins=get_allowed_origins(),
@@ -108,10 +137,32 @@ def create_app() -> FastAPI:
             version=API_VERSION,
         )
 
+    @application.post("/api/v1/login", response_model=LoginResponse, tags=["auth"])
+    def login(payload: LoginRequest, request: Request) -> LoginResponse:
+        """Exchange the demo username and password for an 8-hour bearer token."""
+        config = request.app.state.auth_config
+        if not check_credentials(payload.username, payload.password, config):
+            audit.log_event("login", outcome="failure", username=payload.username)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid username or password.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        token, expires_at = create_token(config.username, config.secret)
+        audit.log_event("login", outcome="success", username=config.username)
+        return LoginResponse(token=token, token_type="bearer", expires_at=expires_at, username=config.username)
+
+    @application.post("/api/v1/logout", response_class=Response, status_code=status.HTTP_204_NO_CONTENT, tags=["auth"])
+    def logout(username: Annotated[str, Depends(require_user)]) -> Response:
+        """Record a logout event. Tokens are stateless, so the client also discards its copy."""
+        audit.log_event("logout", username=username)
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
     @application.post("/api/v1/predict", response_model=PredictionResponse, tags=["prediction"])
     async def predict(
         file: Annotated[UploadFile | None, File()] = None,
         predictor: PredictionFunction = Depends(get_prediction_function),
+        username: str = Depends(require_user),
     ) -> PredictionResponse:
         """Stream one WAV upload through the frozen CPU prediction pipeline."""
         if file is None:
@@ -139,9 +190,11 @@ def create_app() -> FastAPI:
             _validate_wav_container(temporary_path)
             result = await run_in_threadpool(predictor, temporary_path)
             try:
-                return PredictionResponse.model_validate(result)
+                validated = PredictionResponse.model_validate(result)
             except ValidationError as error:
                 raise RuntimeError("The prediction service returned an invalid result.") from error
+            audit.log_event("prediction", username=username, emotion=validated.emotion, confidence=validated.confidence)
+            return validated
         except HTTPException:
             raise
         except PredictionInputUnavailableError:

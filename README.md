@@ -1,133 +1,211 @@
 # Detecting Individuals' Emotions Based on Voice Using Artificial Intelligence
 
-This project is a final-year project focused on recognizing human emotions from speech using artificial intelligence. It contains a frozen CNN inference pipeline, FastAPI prediction API, and React interface for WAV upload and browser microphone recording.
+This project is a final-year project focused on recognizing human emotions from speech using artificial intelligence. It contains a frozen CNN, a lightweight FastAPI prediction API, and a React interface for WAV upload and browser microphone recording.
 
-## Prerequisites and Setup
+The deployed inference path does **not** use TensorFlow or librosa. The CNN runs as an ONNX model with ONNX Runtime, and the audio features are computed with numpy. Both are checked against the original TensorFlow/librosa pipeline; see [docs/deployment-changes.md](docs/deployment-changes.md) for the details.
 
-- Python 3.11 (64-bit)
-- Root-level virtual environment: `.venv`
+## Prerequisites
 
-Create the virtual environment with Python 3.11:
+- Python 3.11 (64-bit) for local development on Windows
+- Node.js with npm for the frontend
+- Python 3.12 is used by Vercel for the backend (set in the root `.python-version`)
 
-```powershell
-py -3.11 -m venv .venv
-```
+## Run Locally on Windows
 
-Activate it in Windows PowerShell:
+These steps run the demo without TensorFlow. The runtime install is about 130 MB.
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
+Open PowerShell in the project root.
 
-Install the core ML and audio-processing packages:
+1. Create the virtual environment with Python 3.11:
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements\ml.txt
-```
+   ```powershell
+   py -3.11 -m venv .venv
+   ```
 
-Verify the ML environment:
+2. Install the slim inference runtime:
 
-```powershell
-.\.venv\Scripts\python.exe ml\src\verify_ml_environment.py
-```
+   ```powershell
+   .\.venv\Scripts\python.exe -m pip install -r requirements\runtime.txt
+   ```
 
-This setup uses TensorFlow on CPU in a native Windows environment. Zero detected GPUs is expected in this project configuration.
+3. Start the API (leave this window open):
 
-Librosa is intentionally pinned to `0.11.0` because this project uses Python 3.11, while Librosa 1.0 requires Python 3.12 or newer.
+   ```powershell
+   .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+   ```
 
-The official dataset source and the planned speaker-independent split strategy are documented in [docs/dataset-plan.md](docs/dataset-plan.md).
+   Check it at `http://127.0.0.1:8000/api/v1/health`. In a second window, run one prediction:
 
-## Local Inference
+   ```powershell
+   curl.exe -X POST http://127.0.0.1:8000/api/v1/predict -F "file=@ml\data\raw\ravdess\extracted\Actor_01\03-01-05-01-01-01-01.wav"
+   ```
 
-Run one prediction with the frozen selected CNN:
+   Or run inference directly without the API:
 
-```powershell
-.\.venv\Scripts\python.exe -m ml.src.predict_audio ml\data\raw\ravdess\extracted\Actor_01\03-01-05-01-01-01-01.wav
-```
+   ```powershell
+   .\.venv\Scripts\python.exe -m ml.src.light_inference ml\data\raw\ravdess\extracted\Actor_01\03-01-05-01-01-01-01.wav
+   ```
 
-Inputs must be readable PCM_16 WAV recordings with one or two channels and a positive sample rate. The frozen pipeline handles stereo averaging where needed, resampling, silence trimming, fixed-length padding or cropping, Log-Mel extraction, and the training-only normalization statistics.
+4. Start the frontend in a second window:
 
-The JSON result contains `emotion`, `class_index`, `confidence`, `probabilities`, and frozen model identity/version fields. Confidence is the selected model's softmax probability; it is not a guarantee that the predicted emotion is correct.
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-## Backend Development
+   Open `http://localhost:5173`. The frontend calls `http://127.0.0.1:8000` by default. To use another backend, copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_API_BASE_URL`.
 
-Run the development API from the project root:
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-Health endpoint: `http://127.0.0.1:8000/api/v1/health`
-
-Submit one WAV recording using the multipart field `file`:
+**Environment variables (optional locally).** Development mode already allows `http://localhost:5173` and `http://127.0.0.1:5173`. To set the allowlist explicitly in PowerShell:
 
 ```powershell
-curl.exe -X POST http://127.0.0.1:8000/api/v1/predict -F "file=@path\to\recording.wav"
+$env:ALLOWED_ORIGINS = "http://localhost:5173"
 ```
 
-The response includes `emotion`, `class_index`, `confidence`, eight class `probabilities`, and `model.identifier` and `model.version`. The endpoint accepts files up to 4 MiB by default; set `SER_MAX_AUDIO_BYTES` to configure a different positive limit.
+**Signing in.** The app asks for a username and password before analysis. For local runs with no settings, the documented development defaults are **username `demo`, password `demo123`**, and the API logs a warning that it is using them. The sign-in lasts 8 hours and is kept in `sessionStorage`, so it ends when the tab is closed.
 
-## Production Preparation
+**Authentication environment variables.**
 
-The repository tracks only the frozen inference bundle needed at runtime:
+| Variable | Where | Purpose |
+|---|---|---|
+| `DEMO_USERNAME`, `DEMO_PASSWORD` | Backend | The single demo account. Required in production. |
+| `AUTH_SECRET` | Backend | Key for signing tokens (HMAC-SHA256). Required in production; at least 32 characters. |
+| `ALLOWED_ORIGINS` | Backend | Frontend origins allowed by CORS, for example `http://localhost:5173`. |
+| `VITE_API_BASE_URL` | Frontend | Backend URL, read at build time. Default `http://127.0.0.1:8000`. |
 
-- `ml/artifacts/inference/cnn_reduced_regularization.keras`
-- `ml/artifacts/inference/normalization.npz`
-- `ml/artifacts/inference/manifest.json`
+In production (`SER_ENVIRONMENT=production`) the backend refuses to start if `DEMO_USERNAME`, `DEMO_PASSWORD` or `AUTH_SECRET` is missing, or if `AUTH_SECRET` is shorter than 32 characters. The error message names the missing variables.
 
-Install the minimal CPU inference runtime with Python 3.11:
+Microphone recording needs a secure context. `localhost` counts as secure, so use `http://localhost:5173`, not a LAN IP address.
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements\runtime.txt
-```
-
-Set `SER_ENVIRONMENT=production` and provide a comma-separated `ALLOWED_ORIGINS` value containing the deployed frontend origins. Wildcard CORS origins are not allowed. Set `PORT` to the hosting platform's port and run one TensorFlow worker without reload:
-
-```text
-uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --workers 1
-```
-
-The included `Procfile` records that production start command for Linux-compatible process hosts. The frontend uses `VITE_API_BASE_URL`; set it to the public backend origin at build time. `frontend/.env.example` contains a non-secret example URL, and `frontend/vercel.json` provides the Vite single-page-app fallback when the frontend project root is deployed to Vercel.
-
-### Vercel Projects
-
-The backend and frontend are separate Vercel projects from this repository:
-
-- Backend project Root Directory: repository root. `api/index.py` exports `backend.app.main:app`; root `vercel.json` configures a 300-second function duration and includes only the frozen inference artifacts and required Python source.
-- Frontend project Root Directory: `frontend`. Its existing `frontend/vercel.json` keeps client-side routing separate from the FastAPI function.
-
-The root `.python-version` requests Python 3.12 for Vercel only; local development remains on the existing Python 3.11 `.venv`. Configure these backend variables in Vercel:
-
-```text
-SER_ENVIRONMENT=production
-ALLOWED_ORIGINS=https://speech-emotion-six.vercel.app,http://localhost:5173
-SER_MAX_AUDIO_BYTES=4194304
-VERCEL_SUPPORT_LARGE_FUNCTIONS=1
-```
-
-Configure `VITE_API_BASE_URL=https://your-backend.vercel.app` in the frontend project. Vercel Functions cap request bodies at 4.5 MB, so this application uses a conservative 4 MiB upload limit for both browser validation and backend enforcement. A 15-second mono PCM-16 microphone WAV remains below this limit at common browser sample rates. TensorFlow may exceed Vercel's standard Python bundle allowance, so `VERCEL_SUPPORT_LARGE_FUNCTIONS=1` might be required. The configuration does not guarantee that the backend will fit or build; verify that in a Vercel build before deployment.
-
-## Frontend Development
-
-Start the React and TypeScript interface from the project root:
+Frontend checks:
 
 ```powershell
 cd frontend
-npm install
-npm run dev
+npm test
+npm run lint
+npm run build
 ```
 
-Run frontend checks with `npm test`, `npm run lint`, and `npm run build`. The interface validates WAV selection locally and sends both uploads and browser-recorded WAV files to the configured prediction API only after analysis is requested.
-
-For local end-to-end WAV predictions, run the API in one PowerShell window:
+Backend and ML checks from the project root:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m pip install pytest
+$env:PYTHONPATH = "ml\src"
+.\.venv\Scripts\python.exe -m pytest backend\tests ml\tests -q
 ```
 
-Then run `npm run dev` from `frontend` in a second window. The frontend uses `VITE_API_BASE_URL`, which defaults to `http://127.0.0.1:8000`; see `frontend/.env.example`. WAV upload and browser-recorded WAV analysis use the same prediction endpoint.
+The older ML tests import their modules from `ml\src`, which is why `PYTHONPATH` is set. The ML tests that read RAVDESS audio and the ONNX parity tests need the raw dataset (see below). Without the dataset, the parity tests skip and say so. The TensorFlow-based tests also need the full ML environment.
 
-The browser microphone workflow requests permission only after selecting the Record tab and clicking **Start recording**. It captures up to 15 seconds, requires at least one second, creates an in-memory mono PCM-16 WAV, and submits it through the same prediction endpoint when **Analyse recording** is selected. Empty, non-finite, silent, and effectively silent captures are rejected locally before upload. Microphone APIs require a secure context: use `localhost` during development or HTTPS when deployed. The requested constraints prefer mono capture and disable automatic gain control, although browsers and devices may apply supported constraints differently.
+## Deploy to Vercel (Free)
+
+The backend and frontend are two separate Vercel projects, both created from this repository.
+
+### 1. Backend project (FastAPI)
+
+- **Root Directory:** the repository root (leave it empty or `./`).
+- **Framework:** Other. Vercel detects the Python entry point `api/index.py`, which exports `backend.app.main:app`.
+- **Environment variables:**
+
+  ```text
+  SER_ENVIRONMENT=production
+  ALLOWED_ORIGINS=https://<your-frontend>.vercel.app
+  SER_MAX_AUDIO_BYTES=4194304
+  DEMO_USERNAME=<choose a username>
+  DEMO_PASSWORD=<choose a strong password>
+  AUTH_SECRET=<at least 32 random characters>
+  ```
+
+  `ALLOWED_ORIGINS` is a comma-separated list of exact frontend origins, with no trailing slash and no wildcard. Add `http://localhost:5173` as well if you want to test the local frontend against the deployed backend.
+
+  Generate `AUTH_SECRET` with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. The backend refuses to start without `DEMO_USERNAME`, `DEMO_PASSWORD` and `AUTH_SECRET` in production. Set them before the first deployment, and redeploy after changing them, because they are read when the function starts.
+
+- **Do not** set `VERCEL_SUPPORT_LARGE_FUNCTIONS`. The slim runtime is far below the standard Python limit.
+- After deploying, check `https://<your-backend>.vercel.app/api/v1/health`.
+
+Settings in the repository's `vercel.json` limit the function bundle to the inference code and the three frozen artifacts. Training code, data, notebooks, tests and the frontend are excluded.
+
+### 2. Frontend project (React/Vite)
+
+- **Root Directory:** `frontend`.
+- **Environment variable:**
+
+  ```text
+  VITE_API_BASE_URL=https://<your-backend>.vercel.app
+  ```
+
+- Vite reads `VITE_*` variables at **build time**. If you change `VITE_API_BASE_URL`, **redeploy the frontend** (Deployments → Redeploy, or push a commit). Changing the variable alone does nothing to the existing build.
+- `frontend/vercel.json` provides the single-page-app fallback routing.
+
+### Free-plan limits to know about
+
+- Vercel Functions accept request bodies up to **4.5 MB**. The app's 4 MiB upload limit and the 15-second browser recording cap stay under that.
+- The Hobby plan's maximum function duration is **300 seconds**. This is set in `vercel.json`.
+- The standard uncompressed bundle limit for Python functions is **500 MB**. The slim backend is about 168 MB uncompressed on Linux (see the deployment notes).
+
+## Backend API
+
+- `GET /api/v1/health` returns service status (public).
+- `POST /api/v1/login` takes a JSON body with `username` and `password` and returns a bearer token that lasts 8 hours. Wrong credentials return 401.
+- `POST /api/v1/predict` accepts one WAV file in the multipart field `file`. It needs the header `Authorization: Bearer <token>`. A missing, invalid, tampered or expired token returns 401.
+- `POST /api/v1/logout` records the sign-out in the server log. Tokens are stateless, so the browser also discards its copy.
+
+A successful response contains `emotion`, `class_index`, `confidence`, eight `probabilities`, and `model.identifier` and `model.version`. The endpoint accepts RIFF/WAVE files up to 4 MiB by default; set `SER_MAX_AUDIO_BYTES` to change the limit. Only PCM_16 WAV files with one or two channels are supported. Other sample rates are resampled to 16 kHz.
+
+Confidence is the selected model's softmax probability. It is not a guarantee that the predicted emotion is correct.
+
+## Supported Audio Formats
+
+Uploads accept **WAV, MP3, M4A, AAC, OGG, Opus, WebM and FLAC**. The browser does the conversion, and the backend still only accepts WAV:
+
+- A WAV file of 4 MiB or less is sent unchanged. A WAV larger than 4 MiB goes through the same browser conversion as the other formats.
+- Any other file, or a larger WAV, is decoded with the Web Audio API, mixed to mono and written as 16-bit WAV **at its original sample rate**. The backend then resamples to 16 kHz, as it does for the training recordings.
+- Only if that WAV would exceed 4 MiB is the audio resampled to 16 kHz first. A 48 kHz recording, for example, fits in about 43 seconds at its original rate, and in 131 seconds at 16 kHz. The app says which rate it used.
+- Files over 25 MiB are rejected before decoding.
+- If the file is still too large at 16 kHz, it is rejected with a message stating the **131-second** limit. Trim the file and try again.
+- Browsers differ in what they can decode. Safari, for example, may not decode some OGG or Opus files. The app then says so and suggests converting to WAV or MP3.
+
+Compressed uploads can still differ slightly from the same recording uploaded as WAV, because MP3 and Opus are lossy. In our checks the predicted class stayed the same for all 20 test clips in every format. See [docs/deployment-changes.md](docs/deployment-changes.md).
+
+## History and Audit Log
+
+After you sign in, the **History** page lists sign-ins, sign-outs and emotion checks, newest first. Each emotion check shows the source, the recording length, the top emotion, the confidence and all eight scores.
+
+- History is stored **in this browser only** (`localStorage`). Other browsers, other devices and clearing site data do not share it. It keeps the newest 500 entries.
+- You can filter by emotion and user, export the visible entries as CSV, or clear the history after confirming.
+- The backend also writes one JSON line per sign-in, sign-out and prediction to standard output (username, time, emotion and confidence). Vercel shows these in its function logs. Audio is never logged.
+
+## Inference Artifacts
+
+The repository tracks the frozen inference bundle in `ml/artifacts/inference/`, and `manifest.json` records the SHA-256 of each file:
+
+- `cnn_reduced_regularization.onnx`: the CNN as float32 ONNX (opset 17), used at runtime.
+- `logmel_filterbank.npz`: the Slaney mel filterbank and Hann window, precomputed with librosa.
+- `normalization.npz`: training-only per-band mean and standard deviation.
+- `manifest.json`: hashes and identities for all of the above.
+- `cnn_reduced_regularization.keras`: the original TensorFlow model, kept for reference and for regenerating the ONNX file. It is not loaded at runtime.
+
+The ONNX runtime verifies the model hash before loading it, and the API returns `503` if an artifact is missing or invalid.
+
+## Training and ML Development (TensorFlow/librosa)
+
+Training code still uses the full ML environment. Install it only when you need to train or regenerate artifacts:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements\ml.txt
+.\.venv\Scripts\python.exe ml\src\verify_ml_environment.py
+```
+
+The original TensorFlow inference, `ml/src/predict_audio.py`, is kept as the reference implementation. Use `ml/src/generate_golden_reference.py` to regenerate the golden reference, and `ml/src/export_inference_onnx.py` to regenerate the ONNX model. `ml/src/build_logmel_filterbank.py` rebuilds the filterbank artifact.
+
+Official dataset source and the speaker-independent split strategy are documented in [docs/dataset-plan.md](docs/dataset-plan.md). The raw RAVDESS audio is git-ignored and must be downloaded separately.
+
+## Frontend Recording
+
+The browser microphone workflow requests permission only after selecting the Record tab and clicking **Start recording**. It captures up to 15 seconds, requires at least one second, creates an in-memory mono PCM-16 WAV, and submits it through the same prediction endpoint when **Analyse recording** is selected.
+
+The microphone is requested with echo cancellation, noise suppression and automatic gain control **turned off**. Those browser defaults change the loudness and pitch cues the model relies on. Browsers may still ignore constraints they do not support.
+
+Empty, non-finite, silent and effectively silent captures are rejected locally before upload. The recording is written at the browser's sample rate, and the backend resamples it to 16 kHz with the same soxr method used in training.
 
 ## Proposed System Workflow
 
@@ -142,11 +220,11 @@ The browser microphone workflow requests permission only after selecting the Rec
 ## Initial Technical Choices
 
 - Initial emotion classes: neutral, calm, happy, sad, angry, fearful, disgust, surprised
-- Proposed dataset: RAVDESS
-- Proposed baseline model: SVM
-- Proposed primary model: CNN
-- Proposed backend: FastAPI
-- Proposed frontend: React with TypeScript
+- Dataset: RAVDESS
+- Baseline model: SVM
+- Primary model: CNN
+- Backend: FastAPI
+- Frontend: React with TypeScript
 
 These are initial technical decisions and may be refined after experimentation.
 
@@ -160,28 +238,31 @@ This project uses the Ryerson Audio-Visual Database of Emotional Speech and Song
 
 ```text
 speech-emotion-recognition-system/
-|-- backend/
-|   `-- app/
+|-- api/index.py              Vercel entry point (exports the FastAPI app)
+|-- backend/app/              FastAPI app, prediction adapter, response schemas
+|-- frontend/                 React + Vite interface (separate Vercel project)
 |-- ml/
-|   |-- data/
-|   |   |-- raw/
-|   |   `-- processed/
-|   |-- notebooks/
+|   |-- artifacts/inference/  frozen ONNX model, filterbank, normalization, manifest
+|   |-- config/               preprocessing, feature and model configuration
 |   |-- src/
-|   |-- models/
-|   `-- reports/
-|       `-- figures/
-|-- frontend/
-|-- docs/
+|   |   |-- light_inference.py  TensorFlow-free inference (ONNX + numpy)
+|   |   |-- light_features.py   numpy audio preprocessing and Log-Mel
+|   |   `-- ...               training, verification and reference scripts
+|   |-- tests/                parity and ML unit tests, golden reference
+|   `-- data/, notebooks/, metadata/, reports/, models/   (training data and outputs)
+|-- docs/                     dataset plan, preprocessing plan, results, deployment notes
 |-- requirements/
-|   |-- ml.txt
-|   `-- ml-lock.txt
-|-- README.md
-`-- .gitignore
+|   |-- runtime.txt           slim inference runtime (local and Vercel)
+|   |-- runtime-lock.txt      exact resolved runtime versions
+|   `-- ml.txt                full training environment
+|-- requirements.txt          Vercel build: same packages as requirements/runtime.txt
+|-- vercel.json               backend function duration and bundle exclusions
+|-- Procfile                  Linux process start command
+`-- README.md
 ```
 
 ## Current Status
 
-The frozen reduced-regularization/no-dropout CNN is packaged for CPU inference together with its training-only normalization statistics. The FastAPI API supports health and WAV prediction endpoints, and the React interface supports WAV upload and browser microphone recording. Raw RAVDESS audio remains ignored and unchanged.
+The frozen reduced-regularization/no-dropout CNN is packaged as ONNX for CPU inference, with the training-only normalization statistics and the preprocessing filterbank. The FastAPI API supports health and WAV prediction endpoints, and the React interface supports WAV upload and browser microphone recording. Raw RAVDESS audio remains ignored and unchanged.
 
-Model selection used actors 01-16 for training and 17-20 for validation. The selected CNN was evaluated once on held-out actors 21-24, achieving `46.6667%` test accuracy and `0.419553` macro F1. No post-test tuning, model selection, or alternative-model test evaluation was performed.
+Model selection used actors 01-16 for training and 17-20 for validation. The selected CNN was evaluated once on held-out actors 21-24, achieving `46.6667%` test accuracy and `0.419553` macro F1. No post-test tuning, model selection, or alternative-model test evaluation was performed. The deployment changes did not retrain, retune or re-evaluate the model.

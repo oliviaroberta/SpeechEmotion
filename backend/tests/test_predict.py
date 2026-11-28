@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from backend.app.auth import create_token
 from backend.app.main import DEFAULT_MAX_AUDIO_BYTES, create_app, get_max_audio_bytes, get_prediction_function
 from backend.app.prediction_service import (
     PredictionArtifactsUnavailableError,
@@ -44,6 +45,8 @@ class PredictionEndpointTests(unittest.TestCase):
         self.application = create_app()
         self.client = TestClient(self.application)
         self.seen_paths: list[Path] = []
+        token, _ = create_token(self.application.state.auth_config.username, self.application.state.auth_config.secret)
+        self.headers = {"Authorization": f"Bearer {token}"}
 
         def fake_predictor(path: Path) -> dict[str, object]:
             self.seen_paths.append(path)
@@ -57,7 +60,7 @@ class PredictionEndpointTests(unittest.TestCase):
         self.client.close()
 
     def post_wav(self, content: bytes) -> object:
-        return self.client.post("/api/v1/predict", files={"file": ("untrusted-name.wav", content, "audio/wav")})
+        return self.client.post("/api/v1/predict", files={"file": ("untrusted-name.wav", content, "audio/wav")}, headers=self.headers)
 
     def test_successful_prediction_matches_public_schema_and_cleans_up(self) -> None:
         response = self.post_wav(wav_bytes())
@@ -67,7 +70,8 @@ class PredictionEndpointTests(unittest.TestCase):
         self.assertFalse(self.seen_paths[0].exists())
 
     def test_missing_empty_and_unsupported_uploads_are_rejected(self) -> None:
-        self.assertEqual(self.client.post("/api/v1/predict").status_code, 400)
+        self.assertEqual(self.client.post("/api/v1/predict", headers=self.headers).status_code, 400)
+        self.assertEqual(self.client.post("/api/v1/predict").status_code, 401)
         self.assertEqual(self.post_wav(b"").status_code, 400)
         self.assertEqual(self.post_wav(b"not a WAV file").status_code, 415)
 

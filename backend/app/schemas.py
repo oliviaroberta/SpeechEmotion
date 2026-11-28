@@ -39,3 +39,21 @@ class PredictionResponse(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0)
     probabilities: EmotionProbabilities
     model: ModelIdentity
+
+
+class LoginRequest(BaseModel):
+    """Demo sign-in credentials."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=1, max_length=200)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class LoginResponse(BaseModel):
+    """Signed bearer token returned after a successful sign-in."""
+
+    token: str = Field(min_length=1)
+    token_type: str = "bearer"
+    expires_at: int = Field(description="Unix time in seconds when the token expires.")
+    username: str = Field(min_length=1)

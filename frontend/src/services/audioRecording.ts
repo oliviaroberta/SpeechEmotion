@@ -50,7 +50,8 @@ export class RecordingSession {
     const Context = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!Context || !window.AudioWorkletNode) throw new RecordingError('AudioWorklet recording is not supported by this browser.')
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, autoGainControl: false } }); this.context = new Context(); this.sampleRate = this.context.sampleRate
+      // Browser voice processing alters the loudness and pitch cues the CNN was trained on, so request raw capture.
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); this.context = new Context(); this.sampleRate = this.context.sampleRate
       if (!this.context.audioWorklet) throw new RecordingError('AudioWorklet recording is not supported by this browser.')
       const moduleUrl = URL.createObjectURL(new Blob([workletSource], { type: 'application/javascript' })); try { await this.context.audioWorklet.addModule(moduleUrl) } finally { URL.revokeObjectURL(moduleUrl) }
       this.source = this.context.createMediaStreamSource(this.stream); this.node = new AudioWorkletNode(this.context, 'mono-capture-processor')
