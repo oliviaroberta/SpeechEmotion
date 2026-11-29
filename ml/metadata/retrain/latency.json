@@ -1,0 +1,12 @@
+{
+  "threads_1": {
+    "cold_start_seconds": 3.16,
+    "warm_median_seconds": 0.97,
+    "warm_max_seconds": 1.092
+  },
+  "threads_2": {
+    "cold_start_seconds": 2.19,
+    "warm_median_seconds": 0.621,
+    "warm_max_seconds": 0.731
+  }
+}

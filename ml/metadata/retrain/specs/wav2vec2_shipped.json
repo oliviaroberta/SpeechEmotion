@@ -1,0 +1,4 @@
+{
+  "name": "wav2vec2_base_layer_average_logreg",
+  "model_type": "wav2vec2"
+}

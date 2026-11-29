@@ -95,3 +95,9 @@ ml/reports/**/*.html
 !ml/tests/golden/golden_reference.npz
 !ml/artifacts/inference/normalization.npz
 !ml/artifacts/inference/manifest.json
+
+# Wav2Vec2 model: encoder is stored with Git LFS (see .gitattributes); classifier is small.
+!ml/artifacts/inference/wav2vec2_encoder_int8conv.onnx
+!ml/artifacts/inference/wav2vec2_classifier.npz
+!ml/tests/golden/wav2vec2_golden.npz
+!ml/metadata/retrain/cv_predictions/*.npz

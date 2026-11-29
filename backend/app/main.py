@@ -116,11 +116,23 @@ def require_user(request: Request, authorization: Annotated[str | None, Header()
         raise unauthorized from None
 
 
+def _check_model_configuration() -> None:
+    """Fail at start-up, with the reason in the logs, if SER_MODEL or the model files are wrong."""
+    from . import prediction_service
+
+    model = prediction_service.selected_model()
+    if model == "wav2vec2":
+        from ml.src import wav2vec2_inference
+
+        wav2vec2_inference.check_artifacts_present()
+
+
 def create_app() -> FastAPI:
     """Create the API without importing TensorFlow or the selected CNN model."""
     application = FastAPI(title=API_TITLE, version=API_VERSION)
     # Fails fast with a clear message if production auth settings are missing.
     application.state.auth_config = load_auth_config()
+    _check_model_configuration()
     application.add_middleware(
         CORSMiddleware,
         allow_origins=get_allowed_origins(),

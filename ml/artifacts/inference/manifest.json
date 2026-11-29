@@ -43,6 +43,27 @@
         "fmax": 8000,
         "power": 2.0
       }
+    },
+    "wav2vec2_encoder_onnx": {
+      "filename": "wav2vec2_encoder_int8conv.onnx",
+      "sha256": "ac0046a25282357b639fbdd5570514be74cd1688b5d82ee614ea046c51ac1629",
+      "size_bytes": 123066823,
+      "format": "onnx",
+      "opset": 17,
+      "dtype": "float32 conv front-end, int8 transformer weights (dynamic quantisation, conv/feature projection kept fp32)",
+      "quantised": true,
+      "converted_from": "facebook/wav2vec2-base (frozen, Apache-2.0 tag on Hugging Face; verify)",
+      "outputs": "layer_means: (13, batch, 768) time-mean of every hidden layer; numpy averages the layers",
+      "note": "Stored with Git LFS. A pointer file is detected at runtime and reported clearly."
+    },
+    "wav2vec2_classifier_npz": {
+      "filename": "wav2vec2_classifier.npz",
+      "sha256": "bd11d421356ff66a78a62026d03075bd084d9a14ed72d4119ae9d6024e353b40",
+      "size_bytes": 63060,
+      "format": "npz",
+      "contents": "scaler_mean, scaler_scale, coef (8x768), intercept (8), classes",
+      "trained_on": "RAVDESS actors 01-20 (1200 clips), int8-conv encoder features, StandardScaler + LogisticRegression(C=1, class_weight=balanced)",
+      "evaluated_once_on": "actors 21-24 (240 clips)"
     }
   },
   "model": {
