@@ -1,0 +1,22 @@
+{
+  "chosen_before_training": true,
+  "seed": 20260502,
+  "cremad_speakers": [
+    "1003",
+    "1005",
+    "1038",
+    "1048",
+    "1049",
+    "1052",
+    "1055",
+    "1060",
+    "1062",
+    "1072",
+    "1074",
+    "1077",
+    "1082",
+    "1087"
+  ],
+  "esd_speakers": [],
+  "note": "Hold-out is 14 CREMA-D speakers only. ESD is not used."
+}

@@ -1,4 +1,4 @@
-import { EMOTIONS, type Emotion, type PredictionResult } from '../types'
+import type { PredictionResult } from '../types'
 
 const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000'
 const REQUEST_TIMEOUT_MS = 60_000
@@ -12,15 +12,21 @@ export const apiBaseUrl = () => (import.meta.env.VITE_API_BASE_URL?.trim() || DE
 const isProbability = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
 
 function parsePrediction(payload: unknown): PredictionResult {
-  if (!payload || typeof payload !== 'object') throw new PredictionApiError('The prediction service returned an invalid response.')
+  const invalid = () => new PredictionApiError('The prediction service returned an invalid response.')
+  if (!payload || typeof payload !== 'object') throw invalid()
   const data = payload as Record<string, unknown>
-  if (!EMOTIONS.includes(data.emotion as Emotion) || !Number.isInteger(data.class_index) || data.class_index !== EMOTIONS.indexOf(data.emotion as Emotion) || !isProbability(data.confidence) || !data.probabilities || typeof data.probabilities !== 'object' || !data.model || typeof data.model !== 'object') throw new PredictionApiError('The prediction service returned an invalid response.')
-  const probabilities = data.probabilities as Record<string, unknown>
-  if (!EMOTIONS.every((emotion) => isProbability(probabilities[emotion])) || Object.keys(probabilities).length !== EMOTIONS.length) throw new PredictionApiError('The prediction service returned an invalid response.')
-  const total = EMOTIONS.reduce((sum, emotion) => sum + Number(probabilities[emotion]), 0)
-  const model = data.model as Record<string, unknown>
-  if (Math.abs(total - 1) > 0.001 || typeof model.identifier !== 'string' || !model.identifier || typeof model.version !== 'string' || !model.version) throw new PredictionApiError('The prediction service returned an invalid response.')
-  return { emotion: data.emotion as Emotion, confidence: data.confidence as number, probabilities: Object.fromEntries(EMOTIONS.map((emotion) => [emotion, probabilities[emotion]])) as Record<Emotion, number> }
+  const probabilities = data.probabilities as Record<string, unknown> | null
+  if (!probabilities || typeof probabilities !== 'object' || typeof data.emotion !== 'string' || !isProbability(data.confidence)) throw invalid()
+  const labels = Object.keys(probabilities)
+  if (labels.length !== 5 && labels.length !== 8) throw invalid()
+  if (!labels.every((label) => isProbability(probabilities[label]))) throw invalid()
+  if (!labels.includes(data.emotion)) throw invalid()
+  if (!Number.isInteger(data.class_index) || data.class_index !== labels.indexOf(data.emotion)) throw invalid()
+  const total = labels.reduce((sum, label) => sum + Number(probabilities[label]), 0)
+  if (Math.abs(total - 1) > 0.001) throw invalid()
+  const model = data.model as Record<string, unknown> | null
+  if (!model || typeof model !== 'object' || typeof model.identifier !== 'string' || !model.identifier || typeof model.version !== 'string' || !model.version) throw invalid()
+  return { emotion: data.emotion, confidence: data.confidence as number, probabilities: Object.fromEntries(labels.map((label) => [label, probabilities[label] as number])) }
 }
 
 function messageForStatus(status: number, detail: unknown): string {

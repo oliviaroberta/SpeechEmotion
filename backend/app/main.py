@@ -22,7 +22,7 @@ from .prediction_service import (
     PredictionInputUnavailableError,
     predict_audio,
 )
-from .schemas import LoginRequest, LoginResponse, PredictionResponse
+from .schemas import LabelsResponse, LoginRequest, LoginResponse, PredictionResponse
 
 
 API_TITLE = "Speech Emotion Recognition API"
@@ -117,7 +117,7 @@ def require_user(request: Request, authorization: Annotated[str | None, Header()
 
 
 def _check_model_configuration() -> None:
-    """Fail at start-up, with the reason in the logs, if SER_MODEL or the model files are wrong."""
+    """Fail at start-up, with the reason in the logs, if SER_MODEL, SER_LABEL_SET or the model files are wrong."""
     from . import prediction_service
 
     model = prediction_service.selected_model()
@@ -125,6 +125,9 @@ def _check_model_configuration() -> None:
         from ml.src import wav2vec2_inference
 
         wav2vec2_inference.check_artifacts_present()
+    else:
+        if os.environ.get("SER_LABEL_SET", "").strip() not in ("", "8"):
+            raise RuntimeError("SER_MODEL=cnn predicts 8 emotions only; unset SER_LABEL_SET or set it to 8.")
 
 
 def create_app() -> FastAPI:
@@ -140,6 +143,13 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )
+
+    @application.get("/api/v1/labels", response_model=LabelsResponse, tags=["health"])
+    def labels() -> LabelsResponse:
+        """The emotions the active model predicts, in label order (public)."""
+        from . import prediction_service
+
+        return LabelsResponse(**prediction_service.active_labels())
 
     @application.get("/api/v1/health", response_model=HealthResponse, tags=["health"])
     def health() -> HealthResponse:

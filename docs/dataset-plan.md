@@ -289,3 +289,44 @@ The manifest and summary were rebuilt and independently verified twice with iden
 - `ravdess_split_summary.json`: `5020FC97D7061A113B399A292653B393645DCA7DEDCB283544A9EF55EE23D19C`
 
 The generated manifest summary uses six-decimal duration values from the CSV, so its aggregate total is `5328.957256` seconds. The direct raw-audio inspection total remains documented above. No preprocessing or model training has occurred. Neutral remains underrepresented in every split; class-imbalance handling will be decided during modelling without modifying the test distribution.
+
+## Additional corpora (more-data branch): RAVDESS and CREMA-D only
+
+Audio from these corpora is downloaded to `ml/data/external/` and is git-ignored. It is never committed.
+
+### CREMA-D
+
+- **Source:** https://github.com/CheyneyComputerScience/CREMA-D (AudioWAV, stored with Git LFS). The maintainers also mirror it at https://gitlab.com/cs-cooper-lab/crema-d-mirror.
+- **Scope:** 7,442 clips from 91 actors (ids 1001–1091); 12 sentences; six emotions (anger, disgust, fear, happy, neutral, sad) with four intensity levels.
+- **Licence:** Open Database License 1.0 for the database (http://opendatacommons.org/licenses/odbl/1.0/) and Database Contents License 1.0 for the individual contents (http://opendatacommons.org/licenses/dbcl/1.0/).
+- **Access request:** the repository asks users to fill in an access form so the maintainers can keep a record of users. This is a request, not a licence condition.
+- **Citation:** Cao H, Cooper DG, Keutmann MK, Gur RC, Nenkova A, Verma R. CREMA-D: Crowd-sourced Emotional Multimodal Actors Dataset. *IEEE Transactions on Affective Computing*. 2014;5(4):377–390. doi:10.1109/TAFFC.2014.2336244.
+
+### ESD (considered, not used)
+
+The ESD English speakers were considered. They are not used, because access requires completing a licence form and sending it to the maintainer, and the project chose not to take that step.
+
+### Label mapping
+
+| Corpus | Emotions used | 5-class | 6-class |
+|---|---|---|---|
+| RAVDESS (actors 01–20) | neutral, calm, happy, sad, angry, surprised | neutral+calm→neutral, happy, sad, angry, surprised | adds fearful, disgust |
+| CREMA-D | NEU, HAP, SAD, ANG, FEA, DIS | neutral, happy, sad, angry (fearful and disgust dropped) | all six |
+
+### Why CREMA-D was added
+
+RAVDESS has 24 actors, so the classifier learned a small set of voices, and it generalised poorly to new speakers. Its results on the 77 CREMA-D speakers that were not held out were about 30% with RAVDESS-only training. CREMA-D adds 91 speakers and a different recording setup, and pooling it with RAVDESS raised CREMA-D accuracy to about 68–80% (depending on the label set) while costing RAVDESS only 2–4 points.
+
+### Speaker split and test protocol
+
+- 14 of the 91 CREMA-D actors (1,148 clips) are held out as the test set, chosen with a fixed seed before any training. Their ids are in `ml/metadata/more_data/holdout.json`.
+- The remaining 77 CREMA-D actors and RAVDESS actors 01–20 are the development data. Settings were chosen with speaker-grouped CV on the development data only.
+- The held-out set is scored once, and a guard file records that it has been used.
+- RAVDESS actors 21–24 are reported only as a secondary result, labelled as their third use.
+
+### Label mapping (final)
+
+| Corpus | Emotions in the five-class set | Notes |
+|---|---|---|
+| RAVDESS | neutral + calm → neutral; happy, sad, angry, surprised | fearful and disgust excluded |
+| CREMA-D | NEU → neutral; HAP → happy; SAD → sad; ANG → angry | FEA and DIS excluded; no surprised clips |

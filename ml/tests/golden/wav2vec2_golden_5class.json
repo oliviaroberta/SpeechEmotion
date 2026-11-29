@@ -1,0 +1,14 @@
+{
+  "clips": 20,
+  "label_set": "5",
+  "classes": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "surprised"
+  ],
+  "sklearn_vs_shipped_max_abs_prob_diff": 0.0,
+  "fp32_vs_deployed_feature_max_relative_error": 0.06356649003973691,
+  "fp32_path_class_agreement_with_deployed": 17
+}

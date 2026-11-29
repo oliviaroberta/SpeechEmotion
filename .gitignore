@@ -101,3 +101,11 @@ ml/reports/**/*.html
 !ml/artifacts/inference/wav2vec2_classifier.npz
 !ml/tests/golden/wav2vec2_golden.npz
 !ml/metadata/retrain/cv_predictions/*.npz
+
+# Third-party speech datasets: never commit audio.
+ml/data/external/
+
+# Own labelled browser recordings: private, never commit.
+recordings/
+!ml/artifacts/inference/wav2vec2_classifier_5class.npz
+!ml/tests/golden/wav2vec2_golden_5class.npz
