@@ -1,0 +1,1 @@
+ml/artifacts/inference/wav2vec2_encoder_int8conv.onnx filter=lfs diff=lfs merge=lfs -text

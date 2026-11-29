@@ -119,7 +119,7 @@ describe('speech emotion frontend foundation', () => {
     await user.upload(chooseInput(), wavFile())
     const button = screen.getByRole('button', { name: /check emotion/i })
     await user.click(button)
-    expect(screen.getByText(/listening to your recording/i)).toBeInTheDocument()
+    expect(screen.getByText(/analysing… this can take up to about 15 seconds/i)).toBeInTheDocument()
     expect(button).toBeDisabled()
     await user.click(button)
     expect(fetchMock).toHaveBeenCalledTimes(1)

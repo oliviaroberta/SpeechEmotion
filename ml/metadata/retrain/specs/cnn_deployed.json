@@ -1,0 +1,8 @@
+{
+  "name": "deployed_reduced_regularization_cnn",
+  "onnx_path": "ml/artifacts/inference/cnn_reduced_regularization.onnx",
+  "normalisation": {
+    "mode": "global",
+    "stats_path": "ml/artifacts/inference/normalization.npz"
+  }
+}

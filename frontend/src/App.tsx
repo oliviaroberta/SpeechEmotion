@@ -159,7 +159,7 @@ function Workspace({ session, onSignOut, onSessionExpired }: WorkspaceProps) {
   }
 
   const status = phase === 'converting' ? 'Converting your file to WAV. This may take a moment.'
-    : phase === 'analysing' ? 'Listening to your recording. This may take a moment.'
+    : phase === 'analysing' ? 'Analysing… this can take up to about 15 seconds.'
     : phase === 'success' ? 'Your result is ready.'
     : phase === 'error' ? 'Please choose another file or try again.'
     : file ? `${file.name} is ready to check.`
@@ -198,7 +198,7 @@ function Workspace({ session, onSignOut, onSessionExpired }: WorkspaceProps) {
               <UploadPanel file={file} error={error} notice={conversionNotice} converting={phase === 'converting'} onFileSelected={(selected) => void chooseFile(selected)} onRemove={reset} />
               <div className="action-row">
                 <p aria-live="polite" className="status-message" aria-busy={phase === 'analysing'}>{status}</p>
-                <button className="analyse-button" type="button" disabled={!file || phase === 'analysing' || phase === 'converting'} onClick={() => void analyse()}>{phase === 'analysing' ? 'Checking...' : phase === 'error' && file ? 'Try again' : 'Check emotion'}</button>
+                <button className="analyse-button" type="button" disabled={!file || phase === 'analysing' || phase === 'converting'} onClick={() => void analyse()}>{phase === 'analysing' ? 'Analysing…' : phase === 'error' && file ? 'Try again' : 'Check emotion'}</button>
               </div>
             </> : <RecordPanel analysing={phase === 'analysing'} error={error} onReady={(recorded) => void chooseFile(recorded)} onDiscard={reset} onError={(message) => { setError(message); setPhase('error') }} onAnalyse={() => void analyse()} />}
           </div>

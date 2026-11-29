@@ -1,0 +1,9 @@
+{
+  "fp32_onnx_bytes": 377688579,
+  "int8_onnx_bytes": 95140531,
+  "int8_onnx_mb": 95.1,
+  "onnxruntime_cpu_seconds_per_3_5s_clip_median": 3.09,
+  "onnxruntime_cpu_seconds_per_clip_max": 3.332,
+  "threads": "onnxruntime default",
+  "note": "Random input used for timing; cost does not depend on content."
+}

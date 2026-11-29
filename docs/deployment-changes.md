@@ -145,3 +145,55 @@ Every sign-in, sign-out and emotion check is saved in the browser's `localStorag
 - **Log-Mel spectrogram:** a picture of sound. Time runs along one axis, frequency along the other, using the mel scale that matches human hearing. Its values are in decibels.
 - **Parity test:** a test that checks two implementations give the same result on the same input.
 - **Golden reference:** the saved outputs of the original implementation, used as the standard the new one must match.
+
+## Wav2Vec2 model: what changed and what to check before deploying
+
+This section covers the retrained model that is on the `retrain` branch. Nothing is deployed yet.
+
+### What the backend runs
+
+- `SER_MODEL=wav2vec2` (the default) runs the frozen Wav2Vec2-base encoder as an int8 ONNX graph with the convolutional front-end kept in fp32, then a numpy logistic-regression classifier.
+- `SER_MODEL=cnn` runs the previously deployed CNN, unchanged. Use it if the Wav2Vec2 path is too slow on Vercel.
+- The API contract is unchanged. An unknown `SER_MODEL` value stops the app at start-up with a clear message.
+- The runtime needs only numpy, soundfile, soxr, onnxruntime and FastAPI. It does not import torch, transformers, librosa, scipy, sklearn or TensorFlow. A test checks the imports.
+
+### Git LFS: the 123 MB encoder
+
+- GitHub blocks files over 100 MiB in normal git, so the encoder (123 MB) is stored with **Git LFS**. The repository holds a small pointer file, and the real file lives in LFS storage. The `.gitattributes` rule covers this file.
+- **Enable LFS for the backend Vercel project:** open the project in the Vercel dashboard, then go to Project Settings and find the Git settings for the project. Turn on Git LFS support, then **redeploy**. Changing the toggle alone does not change an existing deployment. The exact menu path could not be verified from here, so check it in the dashboard.
+- **Fail-safe:** if the build does not fetch the real file, the function sees the LFS pointer text instead of the model. At start-up it refuses to run and logs: *"The model file is a Git LFS pointer, not the model. Enable Git LFS for this Vercel project (Project Settings > Git > Git LFS), redeploy, and make sure the build fetches LFS objects."* A test covers this. The check is also run before any prediction.
+
+### Limits of GitHub LFS (not verified)
+
+I could not read GitHub's current LFS billing page from this environment, so these figures come from memory and need checking before you rely on them:
+
+- Free accounts are commonly quoted as **1 GB of LFS storage** and **1 GB of LFS bandwidth per month**.
+- If the bandwidth figure is right, each full download of the 123 MB file costs about 123 MB of quota. That is about **8 builds per month** if every Vercel build downloads the file. Vercel's caching of LFS objects is not documented in what I could read, so the real number may be better or worse.
+- If the quota is tight, the alternative is to download the encoder from a Hugging Face model repository at build time or on cold start. Trade-offs: a cold start would download 123 MB every time the function starts, which adds seconds and depends on Hugging Face's availability; the download would need a hash check and a writable cache location; and the build would depend on a second host. I have not implemented this. Ask before I do.
+
+### Bundle size
+
+| Part | Uncompressed size |
+|---|---|
+| Python runtime (numpy, onnxruntime, FastAPI, soundfile, soxr, uvicorn) | 168 MB |
+| Wav2Vec2 encoder (int8, conv front-end fp32) | 123 MB |
+| Classifier and CNN fallback | under 1 MB |
+| **Total (estimate)** | **about 292 MB** |
+
+The standard Python function limit is 500 MB uncompressed, so this fits without `VERCEL_SUPPORT_LARGE_FUNCTIONS`. The experiment folders, the training data and the fp32 and fp16 working copies are excluded in `vercel.json`.
+
+### Speed
+
+Local numbers, one 3.5-second clip: with 2 threads, cold start 2.2 s and warm prediction 0.62 s; with 1 thread, 3.2 s and 0.97 s. Vercel's CPU is unknown, so these are estimates. The earlier figure of about 2.6 s per clip came from a broken default int8 graph and should not be used. If Vercel is too slow, switch to `SER_MODEL=cnn`.
+
+### Consistency checks run
+
+- Numpy classifier against the sklearn pipeline: identical probabilities (difference 0).
+- ONNX encoder against the stored features: agreement within 1e-4.
+- End-to-end through the API on the 20 golden clips: 0 class mismatches, maximum probability difference 2e-16.
+- CNN fallback through the API: 0 mismatches on its 20 golden clips.
+- Floating-point fp32 path against the shipped int8 path: the same class on all 20 golden clips.
+
+### Recording evaluation
+
+`ml/experiments/retrain/evaluate_recordings.py` reads `recordings/` and scores each file. The file name starts with the emotion, for example `angry_olivia_01.wav`. WAV, MP3, FLAC, OGG and Opus are read with libsndfile. M4A and AAC need ffmpeg (install it with `winget install --id Gyan.FFmpeg`). The folder was not present when this was written, so no own-voice results are reported yet.
