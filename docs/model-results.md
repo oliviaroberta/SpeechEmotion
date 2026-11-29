@@ -46,7 +46,7 @@ This section records the second model search. The deployed model stayed the same
 | **Wav2Vec2 frozen, average of 13 layers, logistic regression (fp32)** | **66.8% ± 6.2** | **67.0% ± 5.7** | 378 MB | Training-path reference |
 | Same, fp16 encoder | 66.8% ± 6.2 | 67.0% ± 5.7 | 189 MB | No measurable loss |
 | Same, int8 with conv front-end fp32 (**shipped**) | 65.0% ± 6.7 | 64.5% ± 6.5 | 123 MB | −1.75 points vs fp32 |
-| Same, int8 default dynamic quantisation | see note | see note | 95 MB | Feature error ~15× the feature scale; not usable |
+| Same, int8 default dynamic quantisation | 57.4% ± 6.3 | 56.3% ± 7.0 | 95 MB | −7.3 points vs fp32; rejected |
 
 **Final model, one evaluation on actors 21–24 (240 clips):** 8-class accuracy **72.9%**, macro-F1 **72.7%**; per actor 66.7%, 75.0%, 63.3%, 86.7%. 5-class restricted (neutral = neutral + calm; fearful and disgust dropped; renormalised; 176 clips): accuracy **81.3%**, macro-F1 **80.5%**. The deployed CNN scored 46.7% on the same actors (8-class).
 
