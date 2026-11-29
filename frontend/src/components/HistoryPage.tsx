@@ -1,7 +1,7 @@
 import { Download, Trash2 } from 'lucide-react'
 import { Fragment, useMemo, useState } from 'react'
 import { EMOTIONS, type Emotion } from '../types'
-import { clearHistory, filterHistory, historyToCsv, loadHistory, newestFirst, type HistoryEntry } from '../services/history'
+import { KNOWN_EMOTIONS, clearHistory, filterHistory, historyToCsv, loadHistory, newestFirst, type HistoryEntry } from '../services/history'
 
 const percent = (value: number) => `${Math.round(value * 100)}%`
 const formatTime = (iso: string) => { const date = new Date(iso); return Number.isNaN(date.getTime()) ? iso : date.toLocaleString() }
@@ -57,7 +57,7 @@ export function HistoryPage() {
           <label>Emotion
             <select value={emotion} onChange={(event) => setEmotion(event.target.value as Emotion | '')}>
               <option value="">All emotions</option>
-              {EMOTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+              {KNOWN_EMOTIONS.filter((option) => (EMOTIONS as readonly string[]).includes(option) || entries.some((entry) => entry.emotion === option)).map((option) => <option key={option} value={option}>{option}</option>)}
             </select>
           </label>
           <label>User
@@ -90,7 +90,7 @@ export function HistoryPage() {
                 {isOpen && entry.probabilities && <tr className="scores-row" id={`scores-${entry.id}`}>
                   <td colSpan={6}>
                     <dl className="scores-grid" aria-label={`All emotion scores for ${formatTime(entry.timestamp)}`}>
-                      {EMOTIONS.map((emotion) => <div key={emotion}><dt>{emotion}</dt><dd>{percent(entry.probabilities![emotion])}</dd></div>)}
+                      {Object.keys(entry.probabilities).map((emotion) => <div key={emotion}><dt>{emotion}</dt><dd>{percent(entry.probabilities![emotion])}</dd></div>)}
                     </dl>
                     {entry.durationSeconds !== undefined && entry.durationSeconds !== null && <p className="history-note">Recording length: {entry.durationSeconds.toFixed(1)} seconds</p>}
                   </td>

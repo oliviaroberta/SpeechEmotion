@@ -1,0 +1,184 @@
+{
+  "protocol": "held-out test scored once; guard written before scoring",
+  "classifier": "wav2vec2_classifier_5class.npz",
+  "primary_cremad_holdout_speakers": {
+    "speakers": [
+      "1003",
+      "1005",
+      "1038",
+      "1048",
+      "1049",
+      "1052",
+      "1055",
+      "1060",
+      "1062",
+      "1072",
+      "1074",
+      "1077",
+      "1082",
+      "1087"
+    ],
+    "speakers_count": 14,
+    "n": 756,
+    "accuracy": 0.791,
+    "macro_f1_over_classes_with_true_examples": 0.789,
+    "per_class": {
+      "neutral": {
+        "f1": 0.7479,
+        "precision": 0.6995,
+        "recall": 0.8036,
+        "true_count": 168
+      },
+      "happy": {
+        "f1": 0.7855,
+        "precision": 0.7443,
+        "recall": 0.8316,
+        "true_count": 196
+      },
+      "sad": {
+        "f1": 0.7314,
+        "precision": 0.8312,
+        "recall": 0.6531,
+        "true_count": 196
+      },
+      "angry": {
+        "f1": 0.8912,
+        "precision": 0.9053,
+        "recall": 0.8776,
+        "true_count": 196
+      },
+      "surprised": {
+        "f1": null,
+        "note": "no true examples in this test set",
+        "predicted_count": 0
+      }
+    },
+    "confusion_rows_true_columns_predicted": [
+      [
+        135,
+        17,
+        15,
+        1,
+        0
+      ],
+      [
+        14,
+        163,
+        8,
+        11,
+        0
+      ],
+      [
+        43,
+        19,
+        128,
+        6,
+        0
+      ],
+      [
+        1,
+        20,
+        3,
+        172,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "order": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry",
+      "surprised"
+    ]
+  },
+  "secondary_ravdess_actors_21_24_third_use": {
+    "label": "SECONDARY, third use of these actors; not part of the primary test",
+    "n": 176,
+    "accuracy": 0.8295,
+    "macro_f1_over_classes_with_true_examples": 0.8196,
+    "per_class": {
+      "neutral": {
+        "f1": 0.898,
+        "precision": 0.88,
+        "recall": 0.9167,
+        "true_count": 48
+      },
+      "happy": {
+        "f1": 0.6786,
+        "precision": 0.7917,
+        "recall": 0.5938,
+        "true_count": 32
+      },
+      "sad": {
+        "f1": 0.8438,
+        "precision": 0.8438,
+        "recall": 0.8438,
+        "true_count": 32
+      },
+      "angry": {
+        "f1": 0.8667,
+        "precision": 0.9286,
+        "recall": 0.8125,
+        "true_count": 32
+      },
+      "surprised": {
+        "f1": 0.8108,
+        "precision": 0.7143,
+        "recall": 0.9375,
+        "true_count": 32
+      }
+    },
+    "confusion_rows_true_columns_predicted": [
+      [
+        44,
+        2,
+        2,
+        0,
+        0
+      ],
+      [
+        1,
+        19,
+        2,
+        2,
+        8
+      ],
+      [
+        5,
+        0,
+        27,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        0,
+        26,
+        4
+      ],
+      [
+        0,
+        1,
+        1,
+        0,
+        30
+      ]
+    ],
+    "order": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry",
+      "surprised"
+    ]
+  },
+  "note": "surprised has no true examples in CREMA-D, so its F1 is undefined there; its predictions still count as false positives."
+}

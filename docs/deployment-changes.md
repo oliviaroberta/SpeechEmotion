@@ -197,3 +197,38 @@ Local numbers, one 3.5-second clip: with 2 threads, cold start 2.2 s and warm pr
 ### Recording evaluation
 
 `ml/experiments/retrain/evaluate_recordings.py` reads `recordings/` and scores each file. The file name starts with the emotion, for example `angry_olivia_01.wav`. WAV, MP3, FLAC, OGG and Opus are read with libsndfile. M4A and AAC need ffmpeg (install it with `winget install --id Gyan.FFmpeg`). The folder was not present when this was written, so no own-voice results are reported yet.
+
+## Five-emotion model (more-data branch)
+
+### What changed for the app
+
+- **Default labels are five:** neutral (including calm), happy, sad, angry and surprised. The eight-label model is kept for `SER_LABEL_SET=8`.
+- **Response shape:** `probabilities` is now a map keyed by the active labels, in label order, instead of eight fixed fields. The backend checks that the map has five or eight labels, that it sums to one, that the class index matches the emotion, and that the emotion is the most probable label. The response is otherwise unchanged.
+- **New endpoint:** `GET /api/v1/labels` returns the active labels, the label set and the model name. It is public.
+- **Frontend:** the result bars follow the labels in the response. The emotion chips and the history filters use the five current labels. History CSV columns use the eight-label names in a fixed order, and only the columns that appear in the history are written.
+- **Known limitation:** if the backend is switched to `SER_LABEL_SET=8`, the chips and history filters still show the five labels, but result bars and history scores show all eight.
+
+### Switches
+
+| Setting | Effect |
+|---|---|
+| `SER_MODEL=wav2vec2` (default) | Wav2Vec2 encoder with the logistic-regression classifier |
+| `SER_MODEL=cnn` | the previous CNN, eight labels only |
+| `SER_LABEL_SET=5` (default) | five-class classifier (`wav2vec2_classifier_5class.npz`) |
+| `SER_LABEL_SET=8` | previous eight-label classifier (`wav2vec2_classifier.npz`) |
+| `SER_WINDOWING=0` (default) | single 3.5 s window, as shipped |
+| `SER_WINDOWING=1` | trim silence and average over 3.5 s windows (not stable enough to enable by default) |
+
+`SER_LABEL_SET=5` with `SER_MODEL=cnn` fails at start-up, because the CNN has eight labels. Invalid values also fail at start-up, with the reason in the logs.
+
+### Checks run
+
+- **Golden references:** the five-class API on the 20 RAVDESS golden clips gives 0 class mismatches, with a maximum probability difference of 1.2 × 10⁻¹⁵ from the stored references. The eight-label fallback gives 0 mismatches, with a maximum difference of 2.2 × 10⁻¹⁶.
+- **Quantised encoder:** with the five-class classifier, the int8 encoder keeps the fp32 class on 17 of the 20 golden clips (it kept 20 of 20 with the eight-label model). That is recorded in the parity tests.
+- **Windowing:** the change is about 0.22 in the largest probability on one clip, which is why windowing stays off by default.
+
+### Data handling
+
+- CREMA-D audio is downloaded to `ml/data/external/`, which is git-ignored. No audio is committed.
+- `recordings/` (your own clips) is git-ignored.
+- The repository holds only the classifier artifact, manifests, speaker ids, results and code. Feature embeddings are not committed.

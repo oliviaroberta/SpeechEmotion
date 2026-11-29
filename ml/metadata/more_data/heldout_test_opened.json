@@ -1,0 +1,6 @@
+{
+  "opened_for": "final 5-class wav2vec2 classifier",
+  "status": "scored once",
+  "clips": 756,
+  "result": "heldout_result.json"
+}

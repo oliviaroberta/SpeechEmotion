@@ -10,7 +10,7 @@ import { MAX_AUDIO_BYTES } from './services/audioRecording'
 import { clearSession, loadSession, notifySignOut, saveSession, type Session } from './services/auth'
 import { recordHistory } from './services/history'
 import { PredictionApiError, predictAudio } from './services/predictionApi'
-import type { PredictionResult } from './types'
+import { EMOTIONS, type PredictionResult } from './types'
 import './recording.css'
 
 type SourceTab = 'upload' | 'record'
@@ -186,7 +186,7 @@ function Workspace({ session, onSignOut, onSessionExpired }: WorkspaceProps) {
           <p className="eyebrow">Voice emotion checker</p>
           <h1 id="page-title">Understand the emotion in a voice recording.</h1>
           <p className="lead">Upload an audio file (WAV, MP3, M4A and more) or record a short message. We will show the emotion our AI thinks is most likely.</p>
-          <div className="emotion-chips" aria-label="Emotions this tool can recognise">{['neutral', 'calm', 'happy', 'sad', 'angry', 'fearful', 'disgust', 'surprised'].map((emotion) => <span key={emotion}>{emotion}</span>)}</div>
+          <div className="emotion-chips" aria-label="Emotions this tool can recognise">{EMOTIONS.map((emotion) => <span key={emotion}>{emotion}</span>)}</div>
         </section>
         <section className="workspace" aria-label="Audio analysis workspace">
           <div className="source-card">

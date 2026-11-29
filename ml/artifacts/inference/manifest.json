@@ -64,6 +64,16 @@
       "contents": "scaler_mean, scaler_scale, coef (8x768), intercept (8), classes",
       "trained_on": "RAVDESS actors 01-20 (1200 clips), int8-conv encoder features, StandardScaler + LogisticRegression(C=1, class_weight=balanced)",
       "evaluated_once_on": "actors 21-24 (240 clips)"
+    },
+    "wav2vec2_classifier_5class_npz": {
+      "filename": "wav2vec2_classifier_5class.npz",
+      "sha256": "070373f90a4b6a45f5bbb8bf296f8d5efacfde35375f8c33cd068c1f2a44334f",
+      "size_bytes": 44496,
+      "format": "npz",
+      "contents": "scaler_mean, scaler_scale, coef (5x768), intercept (5), classes",
+      "label_set": "5-class: neutral (incl. calm), happy, sad, angry, surprised",
+      "trained_on": "RAVDESS actors 01-20 and the 77 non-held-out CREMA-D speakers (5024 clips); StandardScaler + LogisticRegression(C=0.1, balanced)",
+      "held_out_test": "CREMA-D 14 held-out speakers, scored once (see ml/metadata/more_data/)"
     }
   },
   "model": {

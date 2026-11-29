@@ -39,6 +39,16 @@ def selected_model() -> str:
     return value
 
 
+def active_labels() -> dict[str, Any]:
+    """Labels and label set for the configured model."""
+    if selected_model() == "cnn":
+        return {"labels": ["neutral", "calm", "happy", "sad", "angry", "fearful", "disgust", "surprised"], "label_set": "8", "model": "cnn"}
+    from ml.src.wav2vec2_inference import classes_for, selected_label_set
+
+    label_set = selected_label_set()
+    return {"labels": list(classes_for(label_set)), "label_set": label_set, "model": "wav2vec2"}
+
+
 def predict_audio(path: Path) -> dict[str, Any]:
     """Run local inference on one WAV file with the configured model."""
     from ml.src.light_features import FeatureArtifactError, FeatureInputError

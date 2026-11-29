@@ -1,0 +1,24 @@
+{
+  "artifact": "wav2vec2_classifier_5class.npz",
+  "C": 0.1,
+  "classes": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "surprised"
+  ],
+  "training_clips": 5024,
+  "sources": {
+    "ravdess_actors_01_20": 1200,
+    "cremad_dev_speakers": 6294
+  },
+  "clips_per_class": {
+    "neutral": 1159,
+    "happy": 1235,
+    "sad": 1235,
+    "angry": 1235,
+    "surprised": 160
+  },
+  "train_accuracy": 0.9514331210191083
+}

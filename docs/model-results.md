@@ -76,3 +76,67 @@ Hugging Face lists `facebook/wav2vec2-base` as Apache-2.0. A third-party OpenVIN
 - The test set has 240 clips from four actors, and the classes are imbalanced. Treat the per-class numbers as indicative.
 - The CV spread is wide (±6 points), so differences of a few points between candidates are not reliable.
 - These are RAVDESS acted recordings. Real browser recordings are only 3 clips so far, too few to measure accuracy.
+
+## More-data model: pooled RAVDESS + CREMA-D, five emotions (more-data branch)
+
+This is the model the app now uses by default (`SER_LABEL_SET=5`). The previous eight-label model and the CNN remain available as fallbacks.
+
+### Test-set protocol
+
+- **Hold-out, fixed before training:** 14 of the 91 CREMA-D actors (1,148 clips, about 15%), chosen with a fixed seed. Their ids are in `ml/metadata/more_data/holdout.json`. No model selection used them.
+- **Scored once:** a guard file (`ml/metadata/more_data/heldout_test_opened.json`) was written before scoring, and the scoring script refuses to run again. The classifier was fixed before this scoring: pooled training, five labels, C = 0.1.
+- **Development data:** RAVDESS actors 01–20 plus the 77 non-held-out CREMA-D speakers (5,024 clips after dropping fearful and disgust for the five-label set). Settings were chosen with speaker-grouped five-fold CV on this data only.
+- **RAVDESS actors 21–24 (secondary, labelled):** these were used in two earlier evaluations (the deployed CNN, then the first Wav2Vec2 model). This is their third use, reported only as a secondary result. It is not part of the primary test.
+
+### Label-set comparison (speaker-grouped CV, development data, pooled training)
+
+| Label set | Overall accuracy | Overall macro-F1 | Weakest per-class F1 |
+|---|---|---|---|
+| 6-class: neutral, happy, sad, angry, fearful, disgust | 68.0% | 68.0 | sad 0.58, fearful 0.63 |
+| **5-class: neutral, happy, sad, angry, surprised** | **78.5%** | **78.1** | surprised 0.76, neutral 0.76 |
+| 4-class: neutral, happy, sad, angry | 78.9% | 78.9 | neutral 0.76, happy 0.76 |
+
+RAVDESS-only training (for comparison) gave 36–48% overall, and CREMA-D accuracy was only 30–43% with it. Pooling added about 30 points on CREMA-D and cost RAVDESS only 2–4 points. The full comparison, with per-corpus results and confusion matrices, is in `ml/metadata/more_data/comparison.md`.
+
+### Why five classes
+
+- Five classes keep surprised, which the app had before, and reach per-class F1 of 0.75–0.85.
+- The four-class set scores marginally higher, but drops surprised.
+- The six-class set adds fearful and disgust, which are the classes that get confused with sad and with each other, and it is weakest on sad (0.58) and fearful (0.63).
+
+### Surprised comes from RAVDESS only
+
+CREMA-D has no surprised clips. The surprised class therefore rests on RAVDESS: its F1 is 0.36 with RAVDESS-only training and 0.76 when pooled, which shows how fragile the class is. On the held-out CREMA-D speakers it is never predicted (zero false positives) and has no true examples, so its score there is not defined.
+
+### Held-out results (scored once)
+
+**Primary: 14 held-out CREMA-D speakers, 5-class (756 clips, after dropping fearful and disgust)**
+
+- Accuracy **79.1%**, macro-F1 **78.9** (over the four classes present).
+- Per class: neutral F1 0.75 (precision 0.70, recall 0.80), happy 0.79 (0.74, 0.83), sad 0.73 (0.83, 0.65), angry 0.89 (0.91, 0.88), surprised not present.
+- Confusion matrix (rows = true, columns = predicted; order neutral, happy, sad, angry, surprised):
+
+```
+          neut  happ   sad  angr  surp
+  neutral  135    17    15     1     0
+  happy     14   163     8    11     0
+  sad       43    19   128     6     0
+  angry      1    20     3   172     0
+  surpr      0     0     0     0     0
+```
+
+The main confusion is sad→neutral (43 clips), the reverse of the same pair in RAVDESS.
+
+**Secondary (labelled, third use): RAVDESS actors 21–24, 5-class (176 clips)**
+
+- Accuracy 82.9%, macro-F1 82.0 (all five classes present).
+- Per class: neutral 0.90, happy 0.68, sad 0.84, angry 0.87, surprised 0.81.
+- These numbers are not comparable with the 8-class results earlier in this document, because the label set is different.
+
+### Windowing check (inference-time, not enabled)
+
+Windowing means trimming silence and averaging over overlapping 3.5 s windows for speech longer than 3.5 s. On the 20 RAVDESS golden clips with the final classifier, it gave the same predicted class on 19 of 20. One clip changed from angry to neutral, and the largest probability change was 0.22. Because this was not stable, windowing stays off by default. It can be turned on with `SER_WINDOWING=1`.
+
+### Previous eight-label model (fallback)
+
+Still in the repository and reachable with `SER_LABEL_SET=8`. Its results are in the Wav2Vec2 section above.

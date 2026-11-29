@@ -266,3 +266,17 @@ speech-emotion-recognition-system/
 The frozen reduced-regularization/no-dropout CNN is packaged as ONNX for CPU inference, with the training-only normalization statistics and the preprocessing filterbank. The FastAPI API supports health and WAV prediction endpoints, and the React interface supports WAV upload and browser microphone recording. Raw RAVDESS audio remains ignored and unchanged.
 
 Model selection used actors 01-16 for training and 17-20 for validation. The selected CNN was evaluated once on held-out actors 21-24, achieving `46.6667%` test accuracy and `0.419553` macro F1. No post-test tuning, model selection, or alternative-model test evaluation was performed. The deployment changes did not retrain, retune or re-evaluate the model.
+
+## Emotion Labels and Model Switches
+
+The app predicts **five emotions** by default: neutral (including calm), happy, sad, angry and surprised. The model is a frozen Wav2Vec2-base encoder with a logistic-regression classifier trained on RAVDESS and CREMA-D (see `docs/model-results.md`).
+
+| Environment variable | Default | Purpose |
+|---|---|---|
+| `SER_MODEL` | `wav2vec2` | `cnn` switches back to the previous eight-label CNN. |
+| `SER_LABEL_SET` | `5` | `8` switches back to the previous eight-label Wav2Vec2 classifier. |
+| `SER_WINDOWING` | `0` | `1` averages over 3.5 s windows for longer speech (not enabled by default). |
+
+`GET /api/v1/labels` returns the labels the active model predicts. `POST /api/v1/predict` returns `probabilities` keyed by those labels, in the same order.
+
+The CREMA-D data and your own recordings (`recordings/`) are git-ignored and are never committed.

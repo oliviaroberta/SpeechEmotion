@@ -1,4 +1,4 @@
-import { EMOTIONS, type Emotion } from '../types'
+import { ALL_EMOTIONS, type Emotion } from '../types'
 
 const HISTORY_KEY = 'ser.history.v1'
 export const MAX_HISTORY_ENTRIES = 500
@@ -8,6 +8,8 @@ const SOURCES = ['Upload', 'Record'] as const
 export type HistoryEvent = (typeof EVENTS)[number]
 export type HistorySource = (typeof SOURCES)[number]
 export type EmotionScores = Record<Emotion, number>
+/** Canonical order for CSV columns: the eight-label names, of which the current five are a subset. */
+export const KNOWN_EMOTIONS: readonly string[] = ALL_EMOTIONS
 
 export interface HistoryEntry {
   id: string
@@ -32,8 +34,11 @@ const isEntry = (value: unknown): value is HistoryEntry => {
   const data = value as Record<string, unknown>
   if (typeof data.id !== 'string' || typeof data.timestamp !== 'string' || typeof data.username !== 'string') return false
   if (!(EVENTS as readonly string[]).includes(data.event as string)) return false
-  if (data.emotion !== undefined && !(EMOTIONS as readonly string[]).includes(data.emotion as string)) return false
-  if (data.probabilities !== undefined && (!data.probabilities || !EMOTIONS.every((emotion) => isScore((data.probabilities as Record<string, unknown>)[emotion])))) return false
+  if (data.emotion !== undefined && (typeof data.emotion !== 'string' || !data.emotion)) return false
+  if (data.probabilities !== undefined) {
+    const scores = data.probabilities as Record<string, unknown>
+    if (!scores || typeof scores !== 'object' || Object.keys(scores).length === 0 || !Object.values(scores).every(isScore)) return false
+  }
   return true
 }
 
@@ -91,7 +96,8 @@ export function csvCell(value: unknown): string {
 }
 
 export function historyToCsv(entries: HistoryEntry[]): string {
-  const header = ['timestamp_utc', 'user', 'event', 'source', 'file_name', 'duration_seconds', 'emotion', 'confidence', ...EMOTIONS.map((emotion) => `probability_${emotion}`)]
+  const columns = KNOWN_EMOTIONS.filter((emotion) => entries.some((entry) => entry.probabilities && emotion in entry.probabilities))
+  const header = ['timestamp_utc', 'user', 'event', 'source', 'file_name', 'duration_seconds', 'emotion', 'confidence', ...columns.map((emotion) => `probability_${emotion}`)]
   const rows = entries.map((entry) => [
     entry.timestamp,
     entry.username,
@@ -101,7 +107,7 @@ export function historyToCsv(entries: HistoryEntry[]): string {
     entry.durationSeconds === undefined || entry.durationSeconds === null ? '' : entry.durationSeconds.toFixed(2),
     entry.emotion ?? '',
     entry.confidence === undefined ? '' : entry.confidence.toFixed(4),
-    ...EMOTIONS.map((emotion) => (entry.probabilities ? entry.probabilities[emotion].toFixed(4) : '')),
+    ...columns.map((emotion) => (entry.probabilities && entry.probabilities[emotion] !== undefined ? entry.probabilities[emotion].toFixed(4) : '')),
   ])
   return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }

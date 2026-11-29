@@ -241,3 +241,34 @@ def features_from_wav(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
     samples, sample_rate = read_wav(path)
     waveform = preprocess_waveform(samples, sample_rate)
     return waveform, model_features_from_waveform(waveform)
+
+
+def trimmed_mono_16k(samples: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Mono, 16 kHz, with leading and trailing silence trimmed, not yet fitted to 3.5 s."""
+    x = np.asarray(samples)
+    if sample_rate <= 0 or x.size == 0 or not np.isfinite(x).all():
+        raise FeatureInputError("Audio must be non-empty, finite, and have a positive sample rate")
+    mono, _ = to_mono(x)
+    y = resample_soxr_hq(mono, int(sample_rate))
+    trimmed, _, _ = trim_silence(y)
+    if trimmed.size == 0 or not np.isfinite(trimmed).all():
+        raise FeatureInputError("No meaningful finite signal remains after trimming")
+    return np.ascontiguousarray(trimmed, dtype=np.float32)
+
+
+WINDOW_SAMPLES = TARGET_LENGTH
+WINDOW_HOP_SAMPLES = TARGET_LENGTH // 2
+
+
+def inference_windows(trimmed: np.ndarray) -> list[np.ndarray]:
+    """One 3.5 s window if the speech fits (identical to preprocess_waveform), otherwise 50%-overlapping windows.
+
+    The last window is aligned to the end of the speech, so the whole utterance is covered.
+    """
+    if trimmed.shape[0] <= WINDOW_SAMPLES:
+        return [fit_to_target_length(trimmed)]
+    starts = list(range(0, trimmed.shape[0] - WINDOW_SAMPLES + 1, WINDOW_HOP_SAMPLES))
+    last = trimmed.shape[0] - WINDOW_SAMPLES
+    if starts[-1] != last:
+        starts.append(last)
+    return [np.ascontiguousarray(trimmed[s:s + WINDOW_SAMPLES], dtype=np.float32) for s in starts]
