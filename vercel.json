@@ -2,7 +2,10 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 300,
-"excludeFiles": "{frontend/**,docs/**,backend/tests/**,ml/data/**,ml/experiments/**,ml/models/**,ml/metadata/**,ml/tests/**,ml/notebooks/**,ml/reports/**,ml/artifacts/inference/*.keras}"
-}
-}
+      "excludeFiles": "{frontend/**,docs/**,backend/tests/**,ml/data/**,ml/experiments/**,ml/models/**,ml/metadata/**,ml/tests/**,ml/notebooks/**,ml/reports/**,ml/artifacts/inference/*.keras}"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index" }
+  ]
 }
