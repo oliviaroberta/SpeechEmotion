@@ -84,8 +84,8 @@ describe('CSV export', () => {
   it('writes a header with all eight probability columns and one row per entry', () => {
     const csv = historyToCsv([{ id: '1', timestamp: '2026-01-01T00:00:00.000Z', username: 'demo', event: 'prediction', source: 'Upload', fileName: 'a.wav', durationSeconds: 3.5, emotion: 'happy', confidence: .5, probabilities }])
     const [header, row] = csv.trimEnd().split('\r\n')
-    expect(header.split(',')).toEqual(['timestamp_utc', 'user', 'event', 'source', 'file_name', 'duration_seconds', 'emotion', 'confidence', 'probability_neutral', 'probability_calm', 'probability_happy', 'probability_sad', 'probability_angry', 'probability_fearful', 'probability_disgust', 'probability_surprised'])
-    expect(row.split(',')).toHaveLength(16)
+    expect(header.split(',')).toEqual(['timestamp_utc', 'user', 'event', 'source', 'file_name', 'duration_seconds', 'emotion', 'confidence', 'not_sure', 'probability_neutral', 'probability_calm', 'probability_happy', 'probability_sad', 'probability_angry', 'probability_fearful', 'probability_disgust', 'probability_surprised'])
+    expect(row.split(',')).toHaveLength(17)
     expect(row).toContain('a.wav')
     expect(row).toContain('0.5000')
   })

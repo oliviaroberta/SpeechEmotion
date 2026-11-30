@@ -23,6 +23,7 @@ export interface HistoryEntry {
   emotion?: Emotion
   confidence?: number
   probabilities?: EmotionScores
+  uncertain?: boolean
 }
 
 export type NewHistoryEntry = Omit<HistoryEntry, 'id' | 'timestamp'>
@@ -34,6 +35,7 @@ const isEntry = (value: unknown): value is HistoryEntry => {
   const data = value as Record<string, unknown>
   if (typeof data.id !== 'string' || typeof data.timestamp !== 'string' || typeof data.username !== 'string') return false
   if (!(EVENTS as readonly string[]).includes(data.event as string)) return false
+  if (data.uncertain !== undefined && typeof data.uncertain !== 'boolean') return false
   if (data.emotion !== undefined && (typeof data.emotion !== 'string' || !data.emotion)) return false
   if (data.probabilities !== undefined) {
     const scores = data.probabilities as Record<string, unknown>
@@ -97,7 +99,7 @@ export function csvCell(value: unknown): string {
 
 export function historyToCsv(entries: HistoryEntry[]): string {
   const columns = KNOWN_EMOTIONS.filter((emotion) => entries.some((entry) => entry.probabilities && emotion in entry.probabilities))
-  const header = ['timestamp_utc', 'user', 'event', 'source', 'file_name', 'duration_seconds', 'emotion', 'confidence', ...columns.map((emotion) => `probability_${emotion}`)]
+  const header = ['timestamp_utc', 'user', 'event', 'source', 'file_name', 'duration_seconds', 'emotion', 'confidence', 'not_sure', ...columns.map((emotion) => `probability_${emotion}`)]
   const rows = entries.map((entry) => [
     entry.timestamp,
     entry.username,
@@ -107,6 +109,7 @@ export function historyToCsv(entries: HistoryEntry[]): string {
     entry.durationSeconds === undefined || entry.durationSeconds === null ? '' : entry.durationSeconds.toFixed(2),
     entry.emotion ?? '',
     entry.confidence === undefined ? '' : entry.confidence.toFixed(4),
+    entry.uncertain === undefined ? '' : entry.uncertain ? 'yes' : 'no',
     ...columns.map((emotion) => (entry.probabilities && entry.probabilities[emotion] !== undefined ? entry.probabilities[emotion].toFixed(4) : '')),
   ])
   return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n'

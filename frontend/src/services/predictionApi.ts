@@ -26,7 +26,7 @@ function parsePrediction(payload: unknown): PredictionResult {
   if (Math.abs(total - 1) > 0.001) throw invalid()
   const model = data.model as Record<string, unknown> | null
   if (!model || typeof model !== 'object' || typeof model.identifier !== 'string' || !model.identifier || typeof model.version !== 'string' || !model.version) throw invalid()
-  return { emotion: data.emotion, confidence: data.confidence as number, probabilities: Object.fromEntries(labels.map((label) => [label, probabilities[label] as number])) }
+  return { emotion: data.emotion, confidence: data.confidence as number, probabilities: Object.fromEntries(labels.map((label) => [label, probabilities[label] as number])), uncertain: data.uncertain === true }
 }
 
 function messageForStatus(status: number, detail: unknown): string {

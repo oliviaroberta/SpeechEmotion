@@ -151,6 +151,14 @@ def embed(waveform: np.ndarray) -> np.ndarray:
     return out[:, 0, :].mean(axis=0).astype(np.float64)
 
 
+UNCERTAINTY_CONFIG = ROOT / "ml" / "config" / "uncertainty.json"
+
+
+def uncertainty_threshold() -> float:
+    """Top-probability threshold below which the answer is shown as 'not sure' (chosen from CV, see the config file)."""
+    return float(json.loads(UNCERTAINTY_CONFIG.read_text(encoding="utf-8"))["threshold"])
+
+
 def _result(probs: np.ndarray, label_set: str) -> dict[str, Any]:
     labels = LABEL_SETS[label_set]
     index = int(np.argmax(probs))
@@ -159,6 +167,7 @@ def _result(probs: np.ndarray, label_set: str) -> dict[str, Any]:
         "class_index": index,
         "confidence": float(probs[index]),
         "probabilities": {label: float(probs[i]) for i, label in enumerate(labels)},
+        "uncertain": bool(probs[index] < uncertainty_threshold()),
         "model": {"identifier": MODEL_IDENTIFIER, "version": MODEL_VERSION},
     }
 
