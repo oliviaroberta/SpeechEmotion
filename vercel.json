@@ -2,7 +2,10 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 300,
-      "excludeFiles": "{ml/experiments/**,frontend/**,docs/**,.venv/**,.git/**,backend/tests/**,ml/tests/**,ml/data/**,ml/notebooks/**,ml/metadata/**,ml/reports/**,ml/models/**,ml/artifacts/inference/cnn_reduced_regularization.keras,ml/config/{cnn_baseline,cnn_dataset,cnn_regularized_augmented,cnn_training,svm_baseline,svm_tuning,wav2vec2_transfer}.json,ml/src/{analyze_ravdess_numerical_policy,analyze_ravdess_preprocessing,audio_features,audio_preprocessing,build_cnn_dataset,build_logmel_filterbank,build_ravdess_manifest,cnn_model,diagnose_cnn_baseline,evaluate_cnn_reduced_regularization_test,export_inference_onnx,extract_ravdess,generate_feature_previews,generate_golden_reference,inspect_ravdess_audio,pilot_cnn_architecture_repair,predict_audio,train_cnn_baseline,train_cnn_reduced_regularization,train_cnn_regularized_augmented,train_svm_baseline,train_wav2vec2_transfer,tune_svm,validate_ravdess_preprocessing,verify_cnn_dataset,verify_ml_environment,verify_ravdess_archive,verify_ravdess_manifest,verify_ravdess_numerical_policy,verify_ravdess_preprocessing_pilot,verify_browser_format_conversion,wav2vec2_transfer}.py,**/__pycache__/**}"
+      "excludeFiles": "{frontend/**,docs/**,backend/tests/**,ml/data/**,ml/experiments/**,ml/models/**,ml/metadata/**,ml/tests/**,ml/notebooks/**,ml/reports/**,ml/artifacts/inference/*.keras}"
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index" }
+  ]
 }
