@@ -147,6 +147,7 @@ function Workspace({ session, onSignOut, onSessionExpired }: WorkspaceProps) {
         emotion: prediction.emotion,
         confidence: prediction.confidence,
         probabilities: prediction.probabilities,
+        uncertain: prediction.uncertain === true,
       })
     } catch (caught) {
       if (caught instanceof PredictionApiError && caught.status === 401) {
@@ -160,7 +161,7 @@ function Workspace({ session, onSignOut, onSessionExpired }: WorkspaceProps) {
 
   const status = phase === 'converting' ? 'Converting your file to WAV. This may take a moment.'
     : phase === 'analysing' ? 'Analysing… this can take up to about 15 seconds.'
-    : phase === 'success' ? 'Your result is ready.'
+    : phase === 'success' ? (result?.uncertain ? 'Not sure. Try speaking clearly for 3–5 seconds.' : 'Your result is ready.')
     : phase === 'error' ? 'Please choose another file or try again.'
     : file ? `${file.name} is ready to check.`
     : 'Choose an audio recording to get started.'

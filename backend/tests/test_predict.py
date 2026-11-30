@@ -26,6 +26,7 @@ EXPECTED_RESULT = {
         "neutral": 0.01, "calm": 0.02, "happy": 0.72, "sad": 0.03,
         "angry": 0.04, "fearful": 0.05, "disgust": 0.06, "surprised": 0.07,
     },
+    "uncertain": False,
     "model": {"identifier": "cnn_reduced_regularization_no_dropout", "version": "1.0.0"},
 }
 

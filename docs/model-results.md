@@ -140,3 +140,32 @@ Windowing means trimming silence and averaging over overlapping 3.5 s windows fo
 ### Previous eight-label model (fallback)
 
 Still in the repository and reachable with `SER_LABEL_SET=8`. Its results are in the Wav2Vec2 section above.
+
+## Evaluated, not adopted: classifier variants and HuBERT (improve branch)
+
+These were measured on the same speaker-grouped five-fold CV over the development data (RAVDESS 01–20 and the non-held-out CREMA-D speakers, 5-class). The held-out sets were not used.
+
+| Method | CV accuracy | CV macro-F1 | Decision |
+|---|---|---|---|
+| **Baseline: logistic regression on the layer average (shipped)** | 78.5 ± 1.6 | 77.8 ± 2.8 | **Kept** |
+| Logistic regression on mean + std across layers | 79.3 ± 1.4 | 78.7 ± 1.6 | Not adopted: within fold noise |
+| Logistic regression on top-3 layers (chosen inside the training folds) | 79.5 ± 1.8 | 78.3 ± 1.5 | Not adopted: within fold noise |
+| One-hidden-layer MLP with dropout | 77.9 ± 1.6 | 76.9 ± 1.8 | Not adopted: no gain |
+| Learned per-layer weights + linear | 77.8 ± 1.1 | 76.4 ± 0.6 | Not adopted: no gain |
+| HuBERT-base encoder (int8, conv front-end fp32), same classifier | 80.3 ± 1.3 | 79.7 ± 1.4 | **Evaluated, not adopted** |
+
+**Why the classifier variants were not adopted.** Every alternative lands within about 1.5 points of the baseline, which is the fold-to-fold spread. None is clearly better, so the simpler baseline stays.
+
+**Why HuBERT was not adopted.**
+- **The gain is small.** HuBERT is about 1.9 points above the shipped encoder. That's of the same order as the fold spread.
+- **Both test sets are already used.** The CREMA-D hold-out was scored once for the current model, and RAVDESS actors 21–24 have been used three times. Adopting a new encoder would need a fresh unseen test set to report honestly, and none exists.
+- **It isn't free to ship.** HuBERT's licence is Apache-2.0 on Hugging Face, and its int8 graph is 123 MB, with about 0.25 s per clip on CPU. That would be feasible inside the Vercel bundle limit, but the switch would need the full validation cycle again.
+- **Other encoders were not evaluated.** WavLM-base-plus's licence could not be confirmed, and emotion2vec's model licence is unclear and depends on FunASR or ModelScope.
+
+## Uncertain answers (implemented)
+
+- **Threshold: 0.60** on the top probability, chosen from out-of-fold predictions of the shipped classifier. It is stored in `ml/config/uncertainty.json`.
+- **Trade-off on CV (5-class):** at 0.60, 28% of wrong predictions are flagged and 6% of correct ones. Accuracy of the answers kept rises from 78.5% to 82.6%, and 89% of answers are kept.
+- **Why 0.60:** the goal of flagging most wrong answers while keeping most correct ones was not reachable. At 0.70 only 44% of errors are flagged, with 11% of correct answers flagged.
+- **Behaviour:** a flagged answer is labelled "Not sure. Try speaking clearly for 3–5 seconds", and all scores stay visible. The flag is also stored with the History entry.
+- **Check:** through the local API, a golden clip with top probability 0.36 is flagged (`uncertain: true`), and one with 0.996 is not.

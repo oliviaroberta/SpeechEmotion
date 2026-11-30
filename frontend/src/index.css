@@ -175,3 +175,7 @@ footer { border-top: 1px solid var(--color-border); color: var(--color-text-mute
   .probability-row { gap: 7px; grid-template-columns: 73px 1fr 36px; }
   .site-nav a { padding: 7px 9px; }
 }
+
+/* Uncertain state: shown with the scores still visible */
+.uncertain-note { color: var(--color-text-muted); font-size: .9rem; margin: 8px 0 0; line-height: 1.5; }
+.uncertain-tag { background: var(--color-surface-strong); border-radius: 4px; color: var(--color-text); font-size: .75rem; font-weight: 700; padding: 1px 6px; }

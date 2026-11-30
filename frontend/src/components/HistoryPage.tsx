@@ -84,7 +84,7 @@ export function HistoryPage() {
                   <td>{entry.username}</td>
                   <td>{eventLabel[entry.event]}</td>
                   <td>{entry.source ? `${entry.source}${entry.fileName ? `: ${entry.fileName}` : ''}` : '-'}</td>
-                  <td style={{ textTransform: 'capitalize' }}>{entry.emotion ?? '-'}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{entry.uncertain ? <span>{entry.emotion ?? '-'} <span className="uncertain-tag">not sure</span></span> : (entry.emotion ?? '-')}</td>
                   <td className="numeric">{entry.confidence === undefined ? '-' : percent(entry.confidence)}</td>
                 </tr>
                 {isOpen && entry.probabilities && <tr className="scores-row" id={`scores-${entry.id}`}>

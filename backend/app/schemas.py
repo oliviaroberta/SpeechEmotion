@@ -24,6 +24,7 @@ class PredictionResponse(BaseModel):
     class_index: int = Field(ge=0, le=7)
     confidence: float = Field(ge=0.0, le=1.0)
     probabilities: dict[str, float]
+    uncertain: bool = False
     model: ModelIdentity
 
     @model_validator(mode="after")

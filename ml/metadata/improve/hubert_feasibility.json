@@ -1,0 +1,18 @@
+{
+  "model": "facebook/hubert-base-ls960",
+  "licence_tag": "Apache-2.0 (Hugging Face)",
+  "params": 94371712,
+  "excluded_fp32_nodes": 78,
+  "fp32": {
+    "bytes": 377693187,
+    "mb": 377.7,
+    "max_abs_diff_vs_pytorch": 2.6226043701171875e-05,
+    "cpu_seconds_median_4_threads_default": 0.371
+  },
+  "int8_conv_fp32": {
+    "bytes": 123066823,
+    "mb": 123.1,
+    "max_abs_diff_vs_pytorch": 0.5184115171432495,
+    "cpu_seconds_median_4_threads_default": 0.252
+  }
+}

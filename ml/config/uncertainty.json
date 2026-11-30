@@ -1,0 +1,8 @@
+{
+  "applies_to": "wav2vec2 five-label model (SER_LABEL_SET=5 and 8); the top probability is compared with the threshold",
+  "threshold": 0.60,
+  "chosen_from": "out-of-fold predictions of the shipped logistic regression, speaker-grouped 5-fold CV on RAVDESS 01-20 + CREMA-D dev speakers (no held-out data)",
+  "cv_tradeoff_at_threshold": {"wrong_predictions_flagged": 0.281, "correct_predictions_flagged": 0.062, "coverage_kept": 0.891, "accuracy_of_kept": 0.826},
+  "cv_tradeoff_reference_accuracy": 0.785,
+  "note": "The goal of flagging most wrong predictions while keeping most correct ones was not reachable: at 0.70 only 43.5% of wrong predictions are flagged, with 11.2% of correct ones."
+}
