@@ -1,4 +1,5 @@
-export const MAX_RECORDING_SECONDS = 15
+export const MAX_RECORDING_SECONDS = 60
+const RESAMPLE_RATE = 16000
 export const MIN_RECORDING_SECONDS = 1
 export const MAX_AUDIO_BYTES = 4 * 1024 * 1024
 export const MIN_PEAK_AMPLITUDE = 0.002
@@ -68,8 +69,12 @@ export class RecordingSession {
       const samples = this.joinChunks()
       this.lastQuality = measureRecording(samples, this.sampleRate)
       validateRecordingQuality(this.lastQuality)
-      const wav = encodeMonoPcm16Wav(samples, this.sampleRate)
-      if (wav.size > MAX_AUDIO_BYTES) throw new RecordingError('The recorded WAV exceeds the 4 MiB limit.')
+      let wav = encodeMonoPcm16Wav(samples, this.sampleRate)
+      if (wav.size > MAX_AUDIO_BYTES) {
+        // A long recording at the browser's sample rate is over 4 MiB, so resample to 16 kHz first, as for uploads.
+        wav = encodeMonoPcm16Wav(await resampleMonoTo16k(samples, this.sampleRate), RESAMPLE_RATE)
+      }
+      if (wav.size > MAX_AUDIO_BYTES) throw new RecordingError('The recording is too long to upload. Please record less than about two minutes.')
       return new File([wav], 'microphone-recording.wav', { type: 'audio/wav' })
     } finally {
       await this.cleanup()
@@ -92,4 +97,20 @@ export class RecordingSession {
     })
   }
   private joinChunks(): Float32Array { const length = this.chunks.reduce((sum, chunk) => sum + chunk.length, 0); const output = new Float32Array(length); let offset = 0; this.chunks.forEach((chunk) => { output.set(chunk, offset); offset += chunk.length }); return output }
+}
+
+/** Resamples mono audio to 16 kHz with the browser's offline resampler. */
+export async function resampleMonoTo16k(mono: Float32Array, sourceRate: number): Promise<Float32Array> {
+  const Offline = window.OfflineAudioContext ?? (window as typeof window & { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext
+  if (!Offline) throw new RecordingError('This browser cannot resample audio, so the recording is too long to upload.')
+  const length = Math.max(1, Math.ceil((mono.length / sourceRate) * RESAMPLE_RATE))
+  const context = new Offline(1, length, RESAMPLE_RATE)
+  const buffer = context.createBuffer(1, mono.length, sourceRate)
+  buffer.copyToChannel(new Float32Array(mono), 0)
+  const source = context.createBufferSource()
+  source.buffer = buffer
+  source.connect(context.destination)
+  source.start(0)
+  const rendered = await context.startRendering()
+  return rendered.getChannelData(0).slice()
 }

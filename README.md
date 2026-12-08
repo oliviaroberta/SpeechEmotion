@@ -138,7 +138,7 @@ Settings in the repository's `vercel.json` limit the function bundle to the infe
 
 ### Free-plan limits to know about
 
-- Vercel Functions accept request bodies up to **4.5 MB**. The app's 4 MiB upload limit and the 15-second browser recording cap stay under that.
+- Vercel Functions accept request bodies up to **4.5 MB**. The app's 4 MiB upload limit stays under that. A one-minute recording is about 1.9 MB at 16 kHz, so it stays under the limit too.
 - The Hobby plan's maximum function duration is **300 seconds**. This is set in `vercel.json`.
 - The standard uncompressed bundle limit for Python functions is **500 MB**. The slim backend is about 168 MB uncompressed on Linux (see the deployment notes).
 
@@ -201,7 +201,7 @@ Official dataset source and the speaker-independent split strategy are documente
 
 ## Frontend Recording
 
-The browser microphone workflow requests permission only after selecting the Record tab and clicking **Start recording**. It captures up to 15 seconds, requires at least one second, creates an in-memory mono PCM-16 WAV, and submits it through the same prediction endpoint when **Analyse recording** is selected.
+The browser microphone workflow requests permission only after selecting the Record tab and clicking **Start recording**. It captures up to 60 seconds, requires at least one second, creates an in-memory mono PCM-16 WAV, and submits it through the same prediction endpoint when **Analyse recording** is selected. A recording that would be over 4 MiB at the browser's sample rate is resampled to 16 kHz first, the same as uploads. The model analyses one 3.5-second window of the recording, so a longer recording does not add more analysed speech unless windowing is enabled (`SER_WINDOWING=1`).
 
 The microphone is requested with echo cancellation, noise suppression and automatic gain control **turned off**. Those browser defaults change the loudness and pitch cues the model relies on. Browsers may still ignore constraints they do not support.
 

@@ -1,4 +1,4 @@
-import { downmix, encodeMonoPcm16Wav, MAX_AUDIO_BYTES, RecordingError } from './audioRecording'
+import { downmix, encodeMonoPcm16Wav, MAX_AUDIO_BYTES, RecordingError, resampleMonoTo16k } from './audioRecording'
 
 export const TARGET_SAMPLE_RATE = 16000
 export const SUPPORTED_EXTENSIONS = ['wav', 'mp3', 'm4a', 'aac', 'ogg', 'opus', 'webm', 'flac'] as const
@@ -114,21 +114,8 @@ export async function decodeAudioFile(file: File): Promise<AudioBuffer> {
   }
 }
 
-/** Resamples mono audio to 16 kHz with the browser's offline resampler. */
-export async function resampleTo16k(mono: Float32Array, sourceRate: number): Promise<Float32Array> {
-  const Offline = window.OfflineAudioContext ?? (window as typeof window & { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext
-  if (!Offline) throw new AudioConversionError('This browser cannot resample audio. Try a WAV file instead.')
-  const length = Math.max(1, Math.ceil((mono.length / sourceRate) * TARGET_SAMPLE_RATE))
-  const context = new Offline(1, length, TARGET_SAMPLE_RATE)
-  const buffer = context.createBuffer(1, mono.length, sourceRate)
-  buffer.copyToChannel(new Float32Array(mono), 0)
-  const source = context.createBufferSource()
-  source.buffer = buffer
-  source.connect(context.destination)
-  source.start(0)
-  const rendered = await context.startRendering()
-  return rendered.getChannelData(0).slice()
-}
+/** Same resampler as recordings, so uploads and recordings resample identically. */
+export const resampleTo16k = resampleMonoTo16k
 
 /**
  * Converts any supported file to a mono PCM-16 WAV for the backend.
