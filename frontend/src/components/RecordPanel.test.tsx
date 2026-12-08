@@ -11,7 +11,7 @@ vi.mock('../services/audioRecording', () => {
     stop = sessions.stop
     cleanup = sessions.cleanup
   }
-  return { RecordingError, RecordingSession }
+  return { MAX_RECORDING_SECONDS: 60, RecordingError, RecordingSession }
 })
 
 import { RecordPanel } from './RecordPanel'
